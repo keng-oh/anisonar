@@ -21,7 +21,7 @@ Wiki と食い違ったらコードと schema を優先する。
 
 ## 技術スタック
 
-- Ruby 3.4.9 / Rails 8.1（通常モード）/ PostgreSQL 16 / Sidekiq 8 + sidekiq-cron + Redis
+- Ruby 3.4.13 / Rails 8.1（通常モード）/ PostgreSQL 16 / Sidekiq 8 + sidekiq-cron + Redis
 - Turbo + Alpine.js（Stimulus は使っていない）、Tailwind CSS v4 + daisyUI v5、esbuild
 - 認証は Devise、ページネーションは Pagy
 - テスト: RSpec / FactoryBot / shoulda-matchers / WebMock
@@ -43,7 +43,7 @@ lib/tasks/             # rake タスク（annict:sync, spotify:*, artists:cleanu
 
 ## 開発環境
 
-**開発は Docker（`docker-compose.yml` / `Dockerfile.dev`）で行う。** ホストに Ruby 3.4.9 は無い前提で、
+**開発は Docker（`docker-compose.yml` / `Dockerfile.dev`）で行う。** ホストに Ruby 3.4.13 は無い前提で、
 Ruby / Rails のコマンドはすべてコンテナ内で実行する。
 
 ```bash
