@@ -1,8 +1,8 @@
 ---
 paths:
-  - "app/**/*.rb"
-  - "lib/**/*.rb"
-  - "config/**/*.rb"
+  - 'app/**/*.rb'
+  - 'lib/**/*.rb'
+  - 'config/**/*.rb'
 ---
 
 # Rails コーディング規約
@@ -40,5 +40,5 @@ enum :song_type, { op: 0, ed: 1, insert: 2, image: 3, soundtrack: 4, other: 5 },
 - N+1 は bullet で検出されたら即修正する
 - マイグレーションを足したら、既存データへの影響を PR に書く
   （本番は web コンテナ起動時に `bin/docker-entrypoint` が `db:prepare` を流す）
-- rake タスクを足したら、本番で流す必要があれば `.github/workflows/rake_task.yml` の選択肢にも追加する
+- rake タスクを足したら、本番で流す必要があれば Dokploy の Schedules への追加を PR の「本番反映時に必要な作業」に書く
 - コメントは WHY が非自明なときだけ書く。外部 API の制約・仕様変更の注意点は必ずコメントに残す
