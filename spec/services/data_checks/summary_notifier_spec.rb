@@ -5,7 +5,7 @@ RSpec.describe DataChecks::SummaryNotifier do
   let(:discord) { instance_double(Notifications::Channels::Discord, notify: nil) }
 
   it "項目ごとの件数と増減を、エラー通知と区別できるタイトルで送る" do
-    previous = create(:data_check_run, started_at: 7.days.ago, finished_at: 7.days.ago + 1.minute)
+    previous = create(:data_check_run, started_at: Time.zone.local(2026, 11, 2, 7, 0), finished_at: Time.zone.local(2026, 11, 2, 7, 1))
     previous.results.create!(check_key: DataChecks::DuplicateSongTitles::KEY, findings_count: 9)
     run = create(:data_check_run, started_at: Time.zone.local(2026, 11, 9, 7, 0), finished_at: Time.zone.local(2026, 11, 9, 7, 1))
     run.results.create!(check_key: DataChecks::DuplicateSongTitles::KEY, findings_count: 12)
