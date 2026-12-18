@@ -8,6 +8,24 @@ RSpec.describe Anime, type: :model do
     end
   end
 
+  describe ".season_started?" do
+    let(:today) { Date.new(2026, 5, 1) } # 2026-spring
+
+    it "今のシーズンまでは始まっていて、先のシーズンは始まっていない" do
+      expect(described_class.season_started?("2025-autumn", today)).to be true
+      expect(described_class.season_started?("2026-winter", today)).to be true
+      expect(described_class.season_started?("2026-spring", today)).to be true
+      expect(described_class.season_started?("2026-summer", today)).to be false
+      expect(described_class.season_started?("2027-winter", today)).to be false
+    end
+
+    it "季節が無い・未設定は、年が今年以前なら始まっているとみなす" do
+      expect(described_class.season_started?(nil, today)).to be true
+      expect(described_class.season_started?("2026-", today)).to be true
+      expect(described_class.season_started?("2027-", today)).to be false
+    end
+  end
+
   describe "クロール依頼のスコープ" do
     let(:series) { create(:anime_series) }
     let!(:in_requested_series) { create(:anime, anime_series: series) }

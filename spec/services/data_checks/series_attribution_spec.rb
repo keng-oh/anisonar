@@ -1,0 +1,101 @@
+require 'rails_helper'
+
+RSpec.describe DataChecks::SeriesAttribution do
+  let(:today) { Date.new(2026, 5, 1) } # 2026-spring
+  let(:series) { create(:anime_series, name: "テストシリーズ") }
+  let(:crawled_at) { Time.zone.local(2026, 4, 1) }
+
+  def create_anime(season:, created_at: crawled_at - 1.day, **attrs)
+    create(:anime, anime_series: series, season:, created_at:, **attrs)
+  end
+
+  def crawl_done!(target = series, at: crawled_at)
+    create(:crawl_request, :for_series, anime_series: target, status: :done, updated_at: at)
+  end
+
+  def findings = described_class.call(today:)
+
+  before { crawl_done! }
+
+  context "数える作品が 2 つのシリーズ" do
+    let!(:first) { create_anime(season: "2024-spring", title: "1期", series_order: 1) }
+    let!(:second) { create_anime(season: "2025-autumn", title: "2期", series_order: 2) }
+
+    it "シリーズに直接紐づいた曲が「シリーズに直接紐づいている」で候補に入る" do
+      link = create(:series_song, anime_series: series)
+
+      expect(findings.map(&:record)).to eq([ link ])
+      expect(findings.first.label).to eq("#{link.song.title} / #{link.song.artist.name}")
+      expect(findings.first.detail).to include("シリーズに直接紐づいている", "シリーズ「テストシリーズ」", "1期（2024年春）0曲、2期（2025年秋）0曲")
+    end
+
+    it "曲が 1 作品にだけ紐づいていれば、その作品の曲が「1 作品に偏っている」で候補に入る" do
+      links = create_list(:anime_song, 2, anime: first)
+
+      expect(findings.map(&:record)).to match_array(links)
+      expect(findings.first.detail).to include("1 作品に偏っている", "今の紐づけ先: 1期", "1期（2024年春）2曲")
+    end
+
+    it "曲が 2 作品に分かれて紐づいていれば候補に入らない" do
+      create(:anime_song, anime: first)
+      create(:anime_song, anime: second)
+
+      expect(findings).to be_empty
+    end
+
+    it "片方が放送前（来年）なら数える作品が 1 つになり候補に入らない" do
+      second.update!(season: "2027-winter")
+      create(:series_song, anime_series: series)
+      create(:anime_song, anime: first)
+
+      expect(findings).to be_empty
+    end
+
+    it "片方が今年でも先のシーズンなら数えない" do
+      second.update!(season: "2026-summer")
+      create(:series_song, anime_series: series)
+
+      expect(findings).to be_empty
+    end
+
+    it "片方が最後に完了したクロールより後に作られたなら数えない" do
+      second.update!(created_at: crawled_at + 1.day)
+      create(:series_song, anime_series: series)
+      create(:anime_song, anime: first)
+
+      expect(findings).to be_empty
+    end
+
+    it "season が nil の作品も数える" do
+      second.update!(season: nil)
+      link = create(:series_song, anime_series: series)
+
+      expect(findings.map(&:record)).to eq([ link ])
+      expect(findings.first.detail).to include("2期（時期不明）")
+    end
+  end
+
+  it "作品が 1 つだけのシリーズは候補に入らない" do
+    anime = create_anime(season: "2024-spring")
+    create(:series_song, anime_series: series)
+    create(:anime_song, anime:)
+
+    expect(findings).to be_empty
+  end
+
+  it "完了したクロール依頼が無いシリーズは候補に入らない" do
+    other = create(:anime_series)
+    create(:crawl_request, :for_series, anime_series: other, status: :failed)
+    create(:anime, anime_series: other, season: "2024-spring", created_at: crawled_at - 1.day)
+    create(:anime, anime_series: other, season: "2025-spring", created_at: crawled_at - 1.day)
+    create(:series_song, anime_series: other)
+
+    expect(findings).to be_empty
+  end
+
+  it "シリーズに属さない作品の曲は候補に入らない" do
+    create(:anime_song, anime: create(:anime, season: "2024-spring"))
+
+    expect(findings).to be_empty
+  end
+end

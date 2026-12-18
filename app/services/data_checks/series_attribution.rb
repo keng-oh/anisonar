@@ -1,0 +1,77 @@
+module DataChecks
+  # シーズンごとの作品に紐づけるべき曲が、シリーズや 1 つの作品にまとめて紐づいている疑いを拾う。
+  # シリーズは 1 回だけクロールされ、その後に Annict 同期で増えた作品には曲が無いのが普通なので、
+  # 最後に完了したクロールより後に作られた作品と放送前の作品は数えない（数えると「未収集」が候補に混ざる）
+  class SeriesAttribution
+    KEY = "series_attribution"
+    LABEL = "帰属の誤りの疑い"
+    DESCRIPTION = "放送済みの作品が 2 つ以上あるシリーズで、曲がシリーズに直接紐づいているか、1 つの作品にだけ紐づいている"
+
+    REASON_SERIES = "シリーズに直接紐づいている"
+    REASON_SKEWED = "1 作品に偏っている"
+
+    def self.call(today: Date.current) = new(today:).call
+
+    def initialize(today:)
+      @today = today
+    end
+
+    def call
+      crawled_at = CrawlRequest.done.where.not(anime_series_id: nil).group(:anime_series_id).maximum(:updated_at)
+      return [] if crawled_at.empty?
+
+      animes_by_series = Anime.where(anime_series_id: crawled_at.keys)
+                              .includes(anime_songs: { song: :artist })
+                              .group_by(&:anime_series_id)
+      series_by_id = AnimeSeries.where(id: crawled_at.keys).includes(series_songs: { song: :artist }).index_by(&:id)
+
+      crawled_at.keys.sort.flat_map do |series_id|
+        series = series_by_id[series_id]
+        animes = animes_by_series.fetch(series_id, [])
+        next [] unless series
+
+        findings_for(series, animes, crawled_at[series_id])
+      end
+    end
+
+    private
+
+      def findings_for(series, animes, crawled_at)
+        counted = animes.select { |anime| Anime.season_started?(anime.season, @today) && anime.created_at <= crawled_at }
+        return [] if counted.size < 2
+
+        siblings = siblings_text(animes)
+        findings = series.series_songs.sort_by(&:id).map do |link|
+          build(link, REASON_SERIES, "シリーズ「#{series.name}」", siblings)
+        end
+
+        with_songs = counted.select { |anime| anime.anime_songs.any? }
+        if with_songs.size == 1
+          anime = with_songs.first
+          findings += anime.anime_songs.sort_by(&:id).map { |link| build(link, REASON_SKEWED, anime.title, siblings) }
+        end
+        findings
+      end
+
+      def build(link, reason, target, siblings)
+        song = link.song
+        Finding.new(
+          record: link,
+          label: "#{song.title} / #{song.artist.name}",
+          detail: "#{reason}\n今の紐づけ先: #{target}（#{I18n.t("enums.song_type.#{link.song_type}")}）\n同じシリーズの作品: #{siblings}"
+        )
+      end
+
+      # 人が判断するときに放送前・新シーズンも見えるよう、数えない作品も含めてシリーズの全作品を並べる
+      def siblings_text(animes)
+        animes.sort_by { |anime| [ anime.series_order || Float::INFINITY, season_sort_key(anime.season) ] }
+              .map { |anime| "#{anime.title}（#{Anime.season_label(anime.season) || '時期不明'}）#{anime.anime_songs.size}曲" }
+              .join("、")
+      end
+
+      def season_sort_key(season)
+        year, name = season.to_s.split("-", 2)
+        [ year.to_i, Anime::SEASON_NAMES_IN_ORDER.index(name) || -1 ]
+      end
+  end
+end
