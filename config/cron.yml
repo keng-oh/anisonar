@@ -36,3 +36,9 @@ data_check:
   class: DataCheckJob
   cron: "0 7 * * 1"
   queue: default
+
+# 未調査のアーティストを見直し（種別と関係）に回す。毎日 5:00（JST）
+review_enqueue:
+  class: ReviewEnqueueJob
+  cron: "0 5 * * *"
+  queue: default

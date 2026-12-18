@@ -5,6 +5,11 @@ module Reviews
 
     def self.call(...) = new(...).call
 
+    # targets のうち、処理待ち・処理中のタスクが無いもの
+    def self.unqueued(targets, kind:)
+      targets.where.not(id: ReviewTask.active.where(kind:, target_type: targets.klass.polymorphic_name).select(:target_id))
+    end
+
     def initialize(kind:, targets:, trigger:)
       @kind = Registry.fetch(kind.to_s)::KEY
       @targets = targets

@@ -40,4 +40,26 @@ RSpec.describe "Admin::Artists", type: :request do
       expect(artist.reload.updated_by_user).to be_admin
     end
   end
+
+  describe "見直し" do
+    it "classified=unclassified で未調査だけ" do
+      create(:artist, name: "未調査さん")
+      create(:artist, name: "調査済みさん", classified_at: Time.current)
+
+      get admin_artists_path(classified: "unclassified")
+
+      expect(response.body).to include("未調査さん")
+      expect(response.body).not_to include("調査済みさん")
+    end
+
+    it "編集画面に最新の見直しの結果が出る" do
+      artist = create(:artist)
+      create(:review_task, target: artist, status: :done, result: :needs_review, reason: "確度が high でない（low）",
+                           proposal: { "artist_type" => "unit" }, decided_at: Time.current)
+
+      get edit_admin_artist_path(artist)
+
+      expect(response.body).to include("要確認", "確度が high でない（low）", "見直しで処理する")
+    end
+  end
 end

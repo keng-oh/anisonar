@@ -1,0 +1,31 @@
+<%# 最新の見直しタスクの結果。locals: task %>
+<div role="status" class="alert <%= task.result_needs_review? ? 'alert-warning' : 'alert-info' %> mb-4 text-sm items-start">
+  <div class="w-full">
+    <p class="font-semibold">
+      見直し: <%= review_task_state_label(task) %>
+      <% if task.decided_at %><span class="font-normal text-xs">（<%= task.decided_at.strftime("%Y-%m-%d %H:%M") %>）</span><% end %>
+    </p>
+    <% if task.pending? || task.processing? %>
+      <p>調査待ち</p>
+    <% elsif task.result_needs_review? %>
+      <p>提案: <%= artist_type_label(task.proposal&.dig("artist_type")) %>
+        <% Array(task.proposal&.dig("relations")).each do |relation| %>
+          <% next unless relation.is_a?(Hash) %>
+          / <%= review_relation_role_label(relation["role"]) %>: <%= relation["name"] %>
+        <% end %>
+      </p>
+      <p class="whitespace-pre-wrap"><%= task.reason %></p>
+      <%= link_to "見直しで処理する", admin_review_task_path(task), class: "link" %>
+    <% elsif task.applied_changes.present? %>
+      <% artist_changes = task.applied_changes["artist"] || {} %>
+      <% if artist_changes["artist_type"] %>
+        <p>種別: <%= artist_type_label(artist_changes["artist_type"][0]) %> → <%= artist_type_label(artist_changes["artist_type"][1]) %></p>
+      <% end %>
+      <% Array(task.applied_changes["relations_added"]).each do |relation| %>
+        <p>関係を追加: <%= relation["from"] %> → <%= relation["to"] %>（<%= t("enums.artist_relation_type.#{relation['relation_type']}", default: relation["relation_type"]) %>）</p>
+      <% end %>
+    <% elsif task.status == "failed" %>
+      <p>失敗: <%= task.error_message %></p>
+    <% end %>
+  </div>
+</div>

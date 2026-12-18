@@ -7,6 +7,7 @@ module Admin
       artists = artists.where.not(spotify_artist_id: nil) if params[:spotify] == "linked"
       artists = artists.joint if params[:joint] == "joint"
       artists = artists.unsplit_joint_candidates if params[:joint] == "unsplit"
+      artists = artists.unclassified if params[:classified] == "unclassified"
       artists = filter_by_type(artists)
       artists = params[:sort] == "songs_count" ? artists.order_by_songs_count : artists.order(sort_order)
 
@@ -33,6 +34,7 @@ module Admin
         voiced_character_relations: :to_artist, voice_actor_relations: :from_artist,
         unit_relations: :to_artist, unit_member_relations: :from_artist
       ).find(params[:id])
+      @review_task = @artist.review_tasks.order(created_at: :desc, id: :desc).first
       @animes = Anime.where(id: AnimeSong.where(song_id: @artist.songs.select(:id)).select(:anime_id)).order(:title)
     end
 

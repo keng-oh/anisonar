@@ -112,6 +112,18 @@
                 データの点検
               <% end %>
             </li>
+            <li>
+              <%= link_to admin_review_tasks_path, class: sidebar_link_class(controller_name == "review_tasks") do %>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+                  <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                見直し
+                <% if (review_count = ReviewTask.needs_review.count).positive? %>
+                  <span class="badge badge-warning badge-xs"><%= review_count %></span>
+                <% end %>
+              <% end %>
+            </li>
 
             <li class="menu-title mt-1">楽曲</li>
             <li>
