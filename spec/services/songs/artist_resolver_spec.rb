@@ -102,4 +102,28 @@ RSpec.describe Songs::ArtistResolver do
       end
     end
   end
+
+  describe "見直しタスク" do
+    it "新しく作ったアーティストにだけ artist_classification のタスクを積む" do
+      existing = create(:artist, name: "既存アーティスト")
+
+      resolve([
+        { title: "曲A", artist_name: "新しいアーティスト", song_type: "op" },
+        { title: "曲B", artist_name: "既存アーティスト", song_type: "ed" }
+      ])
+
+      created = Artist.find_by!(name: "新しいアーティスト")
+      expect(created).to be_person
+      expect(ReviewTask.where(kind: "artist_classification", trigger: "import").map(&:target)).to eq([ created ])
+      expect(ReviewTask.where(target: existing)).not_to exist
+    end
+
+    it "タスクを積めなくても取り込みは続ける" do
+      allow(Reviews::Enqueuer).to receive(:call).and_raise("boom")
+
+      result = resolve([ { title: "曲A", artist_name: "新しいアーティスト", song_type: "op" } ])
+
+      expect(result.songs_data.size).to eq(1)
+    end
+  end
 end

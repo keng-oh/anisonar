@@ -1,6 +1,7 @@
 class Artist < ApplicationRecord
   belongs_to :anime, optional: true
   has_many :songs, dependent: :restrict_with_error
+  has_many :review_tasks, as: :target, dependent: :destroy
   has_many :from_relations, class_name: "ArtistRelation", foreign_key: :from_artist_id, dependent: :destroy, inverse_of: :from_artist
   has_many :to_relations, class_name: "ArtistRelation", foreign_key: :to_artist_id, dependent: :destroy, inverse_of: :to_artist
   has_many :credit_member_relations, -> { credited_in }, class_name: "ArtistRelation", foreign_key: :to_artist_id, inverse_of: :to_artist
@@ -33,6 +34,8 @@ class Artist < ApplicationRecord
   # メンバー本人のレコードがその ID を取れなくなる
   validates :spotify_artist_id, absence: { message: :joint_artist }, if: :joint?
 
+  # 見直しタスクで種別と関係をまだ調べていない
+  scope :unclassified, -> { where(classified_at: nil) }
   scope :search, ->(q) { where("name ILIKE :q OR name_kana ILIKE :q", q: "%#{sanitize_sql_like(q)}%") }
   # 声優は種別を増やさず、voice_of の関係を持つ person で表す
   scope :voice_actors_only, -> { person.where(id: ArtistRelation.voice_of.select(:from_artist_id)) }

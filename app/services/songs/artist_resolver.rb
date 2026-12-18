@@ -33,6 +33,7 @@ module Songs
       @user = user
       @spotify_client = spotify_client
       @resolved_artists = {}
+      @created_artists = []
       @spotify_matches = {}
       @titles_by_artist = items.group_by { |item| normalize(item[:artist_name]) }
                                .transform_values { |group| group.map { |item| item[:title] } }
@@ -49,6 +50,7 @@ module Songs
         failed << { item: item, message: "「#{item[:title]}」: アーティストの解決に失敗しました（#{e.message}）" }
       end
 
+      enqueue_reviews
       Result.new(songs_data: songs_data, failed: failed)
     end
 
@@ -82,18 +84,30 @@ module Songs
           create_artist(name, spotify_artist_id: match&.fetch(:id, nil))
       end
 
+      # 種別は見直しタスクで資料を調べて付け直すため、ここでは person で作る
       def create_artist(name, spotify_artist_id:)
-        Artist.create!(
+        artist = Artist.create!(
           name:              name.to_s.strip,
           artist_type:       "person",
           spotify_artist_id: spotify_artist_id,
           created_by_user:   @user,
           updated_by_user:   @user
         )
+        @created_artists << artist
+        artist
       rescue ActiveRecord::RecordInvalid
         # レースコンディション等で他から先に作成された場合は、それを再取得して使う
         existing = spotify_artist_id && Artist.find_by(spotify_artist_id: spotify_artist_id)
         existing || find_existing_artist(name) || raise
+      end
+
+      # 曲の取り込みは見直しの判定を待たない。積めなくても取り込みは失敗にしない
+      def enqueue_reviews
+        return if @created_artists.empty?
+
+        Reviews::Enqueuer.call(kind: Reviews::ArtistClassification::KEY, targets: @created_artists, trigger: :import)
+      rescue => e
+        Rails.error.report(e, handled: true, context: { source: "Songs::ArtistResolver" })
       end
 
       def spotify_artist_match(name)
