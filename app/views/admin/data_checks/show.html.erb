@@ -34,6 +34,12 @@
         </div>
       <% end %>
 
+      <% if @check == DataChecks::SeriesAttribution %>
+        <p class="text-sm mb-2">
+          候補は n8n が LLM で判断して自動で付け替えます。<%= link_to "付け替えの履歴", admin_attribution_decisions_path, class: "link" %>
+        </p>
+      <% end %>
+
       <% if @findings.any? %>
         <div class="overflow-x-auto">
           <table class="table table-zebra table-sm">
@@ -49,7 +55,9 @@
                 <% path = data_check_record_path(finding) %>
                 <tr>
                   <td><%= finding.label %></td>
-                  <td class="text-xs max-w-xl whitespace-pre-wrap break-words"><%= finding.detail %></td>
+                  <td class="text-xs max-w-xl whitespace-pre-wrap break-words"><% if (decision = @attribution_decisions&.dig(finding.id)) %><% if decision.needs_review? %><span class="badge badge-warning badge-sm">要確認</span> <%= decision.reason %>
+<% else %><span class="badge badge-ghost badge-sm">判断待ち</span>
+<% end %><% end %><%= finding.detail %></td>
                   <td class="text-right whitespace-nowrap">
                     <%= link_to("開く", path, class: "btn btn-ghost btn-xs") if path %>
                   </td>

@@ -84,4 +84,23 @@ RSpec.describe DataChecks::Runner do
       expect([ 3, -2, 0, nil ].map { |d| DataChecks::Delta.format(d) }).to eq([ "+3", "-2", "±0", "—" ])
     end
   end
+
+  describe "帰属の付け替えの依頼" do
+    it "点検の後に依頼を作る" do
+      allow(Attributions::EnqueueService).to receive(:call)
+
+      run = described_class.call(trigger: "manual", checks: [ check_class("a") ], notifier:)
+
+      expect(Attributions::EnqueueService).to have_received(:call).with(run)
+    end
+
+    it "依頼の作成が例外でも run は succeeded" do
+      allow(Attributions::EnqueueService).to receive(:call).and_raise("boom")
+
+      run = described_class.call(trigger: "manual", checks: [ check_class("a") ], notifier:)
+
+      expect(run).to be_succeeded
+      expect(notifier).to have_received(:call)
+    end
+  end
 end

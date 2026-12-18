@@ -4,6 +4,7 @@ class DataCheckRun < ApplicationRecord
   STALE_AFTER = 1.hour
 
   has_many :results, class_name: "DataCheckResult", dependent: :destroy
+  has_many :attribution_requests, dependent: :nullify
 
   enum :trigger, { scheduled: "scheduled", manual: "manual" }
   enum :status, { running: "running", succeeded: "succeeded", failed: "failed" }

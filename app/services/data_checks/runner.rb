@@ -25,6 +25,7 @@ module DataChecks
         raise
       end
 
+      enqueue_attributions(run)
       notify(run)
       run
     end
@@ -56,6 +57,13 @@ module DataChecks
             }
           })
         end
+      end
+
+      # 帰属の誤りの候補から、LLM による付け替えの依頼を作る。失敗しても点検自体は成功のままにする
+      def enqueue_attributions(run)
+        Attributions::EnqueueService.call(run)
+      rescue => e
+        Rails.error.report(e, handled: true, context: { source: "attributions" })
       end
 
       # 通知の失敗で、記録した点検結果を失敗扱いにしない

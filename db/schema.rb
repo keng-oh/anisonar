@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -96,6 +96,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
     t.index ["updated_by_user_id"], name: "index_artists_on_updated_by_user_id"
   end
 
+  create_table "attribution_decisions", force: :cascade do |t|
+    t.bigint "attribution_request_id", null: false
+    t.bigint "song_id", null: false
+    t.bigint "anime_series_id", null: false
+    t.bigint "from_anime_id"
+    t.integer "from_song_type"
+    t.string "result", default: "pending", null: false
+    t.jsonb "to_entries", default: [], null: false
+    t.text "reason"
+    t.text "evidence"
+    t.datetime "decided_at"
+    t.bigint "created_by_user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["attribution_request_id"], name: "index_attribution_decisions_on_attribution_request_id"
+    t.index ["created_by_user_id"], name: "index_attribution_decisions_on_created_by_user_id"
+    t.index ["result"], name: "index_attribution_decisions_on_result"
+    t.index ["song_id", "anime_series_id"], name: "index_attribution_decisions_on_song_id_and_anime_series_id"
+  end
+
+  create_table "attribution_requests", force: :cascade do |t|
+    t.bigint "data_check_run_id"
+    t.bigint "anime_series_id", null: false
+    t.string "status", default: "pending", null: false
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["anime_series_id"], name: "index_attribution_requests_on_anime_series_id"
+    t.index ["data_check_run_id"], name: "index_attribution_requests_on_data_check_run_id"
+    t.index ["status"], name: "index_attribution_requests_on_status"
+  end
+
   create_table "crawl_requests", force: :cascade do |t|
     t.bigint "anime_id"
     t.bigint "anime_series_id"
@@ -140,6 +172,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
     t.string "status", null: false
     t.string "trigger", null: false
     t.datetime "updated_at", null: false
+    t.datetime "attribution_notified_at"
     t.index ["started_at"], name: "index_data_check_runs_on_started_at"
   end
 
@@ -249,6 +282,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
   add_foreign_key "artists", "animes"
   add_foreign_key "artists", "users", column: "created_by_user_id"
   add_foreign_key "artists", "users", column: "updated_by_user_id"
+  add_foreign_key "attribution_decisions", "attribution_requests"
+  add_foreign_key "attribution_decisions", "songs"
+  add_foreign_key "attribution_decisions", "users", column: "created_by_user_id"
+  add_foreign_key "attribution_requests", "anime_series"
+  add_foreign_key "attribution_requests", "data_check_runs"
   add_foreign_key "crawl_requests", "anime_series"
   add_foreign_key "crawl_requests", "animes"
   add_foreign_key "data_check_findings", "data_check_results"

@@ -24,6 +24,8 @@ module DataChecks
                               .includes(anime_songs: { song: :artist })
                               .group_by(&:anime_series_id)
       series_by_id = AnimeSeries.where(id: crawled_at.keys).includes(series_songs: { song: :artist }).index_by(&:id)
+      # LLM が付け替えた曲・今のままと判断した曲は、聞き直さないので候補から外す（要確認の曲は人が直すまで残す）
+      @settled = AttributionDecision.where(result: %w[moved kept]).pluck(:anime_series_id, :song_id).to_set
 
       crawled_at.keys.sort.flat_map do |series_id|
         series = series_by_id[series_id]
@@ -41,17 +43,20 @@ module DataChecks
         return [] if counted.size < 2
 
         siblings = siblings_text(animes)
-        findings = series.series_songs.sort_by(&:id).map do |link|
+        findings = series.series_songs.sort_by(&:id).reject { |link| settled?(series, link) }.map do |link|
           build(link, REASON_SERIES, "シリーズ「#{series.name}」", siblings)
         end
 
         with_songs = counted.select { |anime| anime.anime_songs.any? }
         if with_songs.size == 1
           anime = with_songs.first
-          findings += anime.anime_songs.sort_by(&:id).map { |link| build(link, REASON_SKEWED, anime.title, siblings) }
+          findings += anime.anime_songs.sort_by(&:id).reject { |link| settled?(series, link) }
+                           .map { |link| build(link, REASON_SKEWED, anime.title, siblings) }
         end
         findings
       end
+
+      def settled?(series, link) = @settled.include?([ series.id, link.song_id ])
 
       def build(link, reason, target, siblings)
         song = link.song

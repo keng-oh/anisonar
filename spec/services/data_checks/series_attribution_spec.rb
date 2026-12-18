@@ -66,6 +66,16 @@ RSpec.describe DataChecks::SeriesAttribution do
       expect(findings).to be_empty
     end
 
+    it "付け替え・今のままと判断された曲は候補から外し、要確認の曲は残す" do
+      moved, kept, review = create_list(:series_song, 3, anime_series: series)
+      request = create(:attribution_request, anime_series: series, status: :done)
+      create(:attribution_decision, attribution_request: request, song: moved.song, result: :moved)
+      create(:attribution_decision, attribution_request: request, song: kept.song, result: :kept)
+      create(:attribution_decision, attribution_request: request, song: review.song, result: :needs_review)
+
+      expect(findings.map(&:record)).to eq([ review ])
+    end
+
     it "season が nil の作品も数える" do
       second.update!(season: nil)
       link = create(:series_song, anime_series: series)
