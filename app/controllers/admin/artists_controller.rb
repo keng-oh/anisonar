@@ -18,7 +18,7 @@ module Admin
     end
 
     def create
-      @artist = Artist.new(artist_params)
+      @artist = Artist.new(artist_params.merge(created_by_user: current_user, updated_by_user: current_user))
 
       if @artist.save
         redirect_to edit_admin_artist_path(@artist), notice: "「#{@artist.name}」を登録しました"
@@ -39,7 +39,8 @@ module Admin
     def update
       @artist = Artist.find(params[:id])
 
-      if @artist.update(artist_params)
+      # 人が直したアーティストを、見直しタスクの自動の適用で巻き戻さないため、最後の編集者を残す
+      if @artist.update(artist_params.merge(updated_by_user: current_user))
         redirect_to return_to_list_path(admin_artists_path), notice: "「#{@artist.name}」を更新しました"
       else
         render :edit, status: :unprocessable_entity
