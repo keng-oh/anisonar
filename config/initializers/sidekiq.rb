@@ -2,7 +2,10 @@ Sidekiq.configure_server do |config|
   config.redis = { url: ENV.fetch("REDIS_URL", "redis://localhost:6379/0") }
 
   config.on(:startup) do
-    Sidekiq::Cron::Job.load_from_hash(YAML.load_file(Rails.root.join("config/cron.yml"))) if Rails.env.production?
+    # ステージ（docker-compose.stg.yml）は RAILS_ENV=production で動くので、環境変数で定期ジョブを止める
+    if Rails.env.production? && ENV["SIDEKIQ_CRON_DISABLED"].blank?
+      Sidekiq::Cron::Job.load_from_hash(YAML.load_file(Rails.root.join("config/cron.yml")))
+    end
   end
 
   config.death_handlers << ->(job, ex) do

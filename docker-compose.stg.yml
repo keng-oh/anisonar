@@ -1,0 +1,68 @@
+# ステージの compose。Dokploy に本番とは別の Compose として登録して使う。
+# 目的は n8n のワークフローなど、本番の前に通しで試したいものの確認。
+# - イメージは stg タグ（${IMAGE} で差し替え可）。ブランチを試すときは、そのブランチのイメージを stg タグで push して再デプロイする
+# - RAILS_ENV は production のまま（staging 環境は作らない）。本番との違いは下の「ステージで止めるもの」に集める
+# - 環境変数は Dokploy が Doppler の stg の設定から取得する。DB_PASSWORD・RAILS_MASTER_KEY・N8N_API_TOKEN は本番と別の値にする
+x-app: &app
+  image: ${IMAGE:-ghcr.io/keng-oh/anisonar:stg}
+  restart: unless-stopped
+  environment:
+    TZ: Asia/Tokyo
+    RAILS_ENV: production
+    RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
+    APP_HOST: ${APP_HOST}
+    DB_HOST: db
+    DB_PASSWORD: ${DB_PASSWORD}
+    REDIS_URL: redis://redis:6379/0
+    ANNICT_API_TOKEN: ${ANNICT_API_TOKEN}
+    N8N_API_TOKEN: ${N8N_API_TOKEN}
+    # --- ステージで止めるもの（Doppler の値に関係なく、ここで固定する） ---
+    # 定期ジョブ（config/cron.yml）を読み込まない。Spotify の照合や DB のダンプが本番と同じ間隔で動くのを防ぐ
+    SIDEKIQ_CRON_DISABLED: '1'
+    # Spotify は本番と同じアプリを共用しているので渡さない（呼ばれても認証で失敗する）
+    SPOTIFY_CLIENT_ID: ''
+    SPOTIFY_CLIENT_SECRET: ''
+    # 通知とメールを本番の宛先に飛ばさない（空なら通知は送られない）
+    DISCORD_WEBHOOK_URL: ''
+    NTFY_URL: ''
+    RESEND_API_KEY: ''
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  web:
+    <<: *app
+    expose:
+      - '80'
+
+  worker:
+    <<: *app
+    command: bundle exec sidekiq -C config/sidekiq.yml
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: anisonar
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: anisonar_production
+    volumes:
+      - stg_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U anisonar -d anisonar_production']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - stg_redis_data:/data
+
+volumes:
+  stg_postgres_data:
+  stg_redis_data:
