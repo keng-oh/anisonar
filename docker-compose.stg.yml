@@ -2,14 +2,16 @@
 # 目的は n8n のワークフローなど、本番の前に通しで試したいものの確認。
 # - イメージは stg タグ（${IMAGE} で差し替え可）。ブランチを試すときは、そのブランチのイメージを stg タグで push して再デプロイする
 # - RAILS_ENV は production のまま（staging 環境は作らない）。本番との違いは下の「ステージで止めるもの」に集める
-# - 環境変数は Dokploy が Doppler の stg の設定から取得する。DB_PASSWORD・RAILS_MASTER_KEY・N8N_API_TOKEN は本番と別の値にする
+# - 環境変数は Dokploy が Doppler の stg の設定から取得する。DB_PASSWORD・SECRET_KEY_BASE・N8N_API_TOKEN は本番と別の値にする
+# - RAILS_MASTER_KEY は渡さない。アプリが credentials から使うのは secret_key_base だけなので、SECRET_KEY_BASE で足りる。
+#   本番の master key をステージに置くと、本番の credentials を復号でき、ステージで署名した Cookie も本番で通ってしまう
 x-app: &app
   image: ${IMAGE:-ghcr.io/keng-oh/anisonar:stg}
   restart: unless-stopped
   environment:
     TZ: Asia/Tokyo
     RAILS_ENV: production
-    RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
+    SECRET_KEY_BASE: ${SECRET_KEY_BASE}
     APP_HOST: ${APP_HOST}
     DB_HOST: db
     DB_PASSWORD: ${DB_PASSWORD}
