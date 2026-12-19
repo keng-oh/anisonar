@@ -33,7 +33,6 @@
       "Bash(git tag:*)",
       "Bash(docker compose down -v:*)",
       "Bash(doppler:*)",
-      "Bash(bin/db-pull:*)",
       "Read(./.env)"
     ]
   }
