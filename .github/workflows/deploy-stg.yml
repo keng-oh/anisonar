@@ -1,0 +1,65 @@
+name: Deploy (staging)
+
+# ステージへのデプロイ。手動で起動し、選んだブランチのイメージを stg タグで push して、ステージの Dokploy を起動し直す。
+#   gh workflow run deploy-stg.yml --ref <branch>
+# ステージの compose は docker-compose.stg.yml（Dokploy が main から取得する）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-stg
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          # latest は本番が pull するので付けない
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}:stg
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Webhook の扱いは deploy.yml と同じ。Dokploy は body の ref を、ステージの Compose に設定したブランチ（main）と照合する。
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Trigger Dokploy staging deploy webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.DOKPLOY_STG_WEBHOOK }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          body=$(jq -n --arg m "Staging $REF_NAME" --arg id "$SHA" '{ref: "refs/heads/main", head_commit: {message: $m, id: $id}}')
+          # ブランチ不一致などは 301 で返るため、-f ではなく 200 かどうかで判定する
+          code=$(curl -sS --retry 3 -o response.json -w '%{http_code}' -X POST "$WEBHOOK_URL" \
+            -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+            -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+            -H "X-GitHub-Event: push" \
+            -H "Content-Type: application/json" \
+            -d "$body")
+          echo "HTTP $code: $(cat response.json)"
+          test "$code" = 200

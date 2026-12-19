@@ -55,7 +55,6 @@ docker compose run --rm web <cmd>   # 例: docker compose run --rm web bin/rails
   `doppler secrets download --no-file --format env > .env`
   Doppler が無い環境（開発 VM など）では `cp .env.example .env` で起動とテストはできる
 - `.env` は秘密情報を含みうるので、読んだり内容を出力したりしない
-- `bin/db-pull`（本番ダンプの取り込み）は本番に接続するので実行しない
 
 ## 完了の判定（push 前に必ず通す）
 
