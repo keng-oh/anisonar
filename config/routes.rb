@@ -44,6 +44,7 @@ Rails.application.routes.draw do
         post :dismiss
       end
     end
+    resources :attribution_decisions, only: [ :index ]
     resources :integrations, only: [] do
       collection do
         get :cover_images
@@ -87,6 +88,11 @@ Rails.application.routes.draw do
       resources :review_tasks, only: [ :index, :update ] do
         member do
           post :result
+        end
+      end
+      resources :attribution_requests, only: [ :index, :update ] do
+        member do
+          post :decisions
         end
       end
     end

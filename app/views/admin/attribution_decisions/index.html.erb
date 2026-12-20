@@ -1,0 +1,64 @@
+<% content_for :title, "帰属の付け替えの履歴 | 管理画面" %>
+
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">帰属の付け替えの履歴</h1>
+  <div class="flex items-center gap-3">
+    <span class="badge badge-outline"><%= @pagy.count %> 件</span>
+    <%= link_to "← 帰属の誤りの疑い", admin_data_check_path(DataChecks::SeriesAttribution::KEY), class: "btn btn-ghost btn-sm" %>
+  </div>
+</div>
+
+<p class="text-sm text-base-content/60 mb-4">
+  点検で見つかった帰属の誤りの疑いを、n8n が Wikipedia を資料に LLM で判断して自動で付け替えた結果です。誤りは曲の編集画面で直してください。
+</p>
+
+<%= form_with url: admin_attribution_decisions_path, method: :get, class: "mb-4 flex flex-wrap gap-2 items-end" do |f| %>
+  <%= f.select :result, [ [ "結果: 判断済みすべて", "" ] ] + AttributionDecision.results.keys.map { |r| [ t("enums.attribution_decision_result.#{r}"), r ] },
+        { selected: @result }, class: "select select-bordered" %>
+  <%= f.submit "絞り込み", class: "btn btn-primary" %>
+<% end %>
+
+<% if @decisions.any? %>
+  <div class="overflow-x-auto">
+    <table class="table table-zebra table-sm">
+      <thead>
+        <tr>
+          <th>日時</th>
+          <th>曲</th>
+          <th>結果</th>
+          <th>元の紐づけ</th>
+          <th>付け替え先</th>
+          <th>理由</th>
+          <th>根拠</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @decisions.each do |decision| %>
+          <tr>
+            <td class="text-xs whitespace-nowrap align-top"><%= decision.decided_at&.strftime("%Y-%m-%d %H:%M") %></td>
+            <td class="align-top">
+              <%= link_to decision.song.title, edit_admin_song_path(decision.song), class: "link link-hover font-semibold" %>
+              <div class="text-xs text-base-content/60"><%= decision.song.artist.name %></div>
+            </td>
+            <td class="align-top"><span class="badge badge-sm"><%= t("enums.attribution_decision_result.#{decision.result}") %></span></td>
+            <td class="text-xs align-top">
+              <%= decision.from_anime ? decision.from_anime.title : "シリーズ: #{decision.anime_series.name}" %>
+              <% if decision.from_song_type %>（<%= song_type_label(decision.from_song_type) %>）<% end %>
+            </td>
+            <td class="text-xs align-top">
+              <% decision.to_entries.each do |entry| %>
+                <div><%= @to_animes[entry["anime_id"]]&.title || "（削除済み）" %>（<%= song_type_label(entry["song_type"]) %>）</div>
+              <% end %>
+            </td>
+            <td class="text-xs align-top max-w-xs whitespace-pre-wrap break-words"><%= decision.reason %></td>
+            <td class="text-xs align-top max-w-xs whitespace-pre-wrap break-words"><%= decision.evidence %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <%= render "admin/shared/pagination", pagy: @pagy %>
+<% else %>
+  <p class="text-sm text-base-content/50">該当する履歴はありません</p>
+<% end %>

@@ -165,6 +165,16 @@ ja:
       high: 高
       medium: 中
       low: 低
+    attribution_request_status:
+      pending: 処理待ち
+      processing: 処理中
+      done: 完了
+      failed: 失敗
+    attribution_decision_result:
+      pending: 判断待ち
+      moved: 付け替えた
+      kept: 今のまま
+      needs_review: 要確認
     data_check_run_trigger:
       scheduled: 定期実行
       manual: 手動
