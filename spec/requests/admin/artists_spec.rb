@@ -30,4 +30,14 @@ RSpec.describe "Admin::Artists", type: :request do
       expect(response.body).to include("歌手さん", "ユニットさん")
     end
   end
+
+  describe "最後の編集者" do
+    it "更新すると updated_by_user に管理者が入る" do
+      artist = create(:artist)
+
+      patch admin_artist_path(artist), params: { artist: { name: "新しい名前" } }
+
+      expect(artist.reload.updated_by_user).to be_admin
+    end
+  end
 end

@@ -78,6 +78,11 @@ Rails.application.routes.draw do
           post :songs
         end
       end
+      resources :review_tasks, only: [ :index, :update ] do
+        member do
+          post :result
+        end
+      end
     end
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_10_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -87,6 +87,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_100000) do
     t.string "spotify_artist_id"
     t.datetime "updated_at", null: false
     t.bigint "updated_by_user_id"
+    t.datetime "classified_at"
     t.index ["anime_id"], name: "index_artists_on_anime_id"
     t.index ["created_by_user_id"], name: "index_artists_on_created_by_user_id"
     t.index ["normalized_name"], name: "index_artists_on_normalized_name"
@@ -164,6 +165,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_100000) do
     t.index ["song_id"], name: "index_platform_links_on_song_id"
   end
 
+  create_table "review_tasks", force: :cascade do |t|
+    t.string "kind", null: false
+    t.string "target_type", null: false
+    t.bigint "target_id", null: false
+    t.string "trigger", null: false
+    t.string "status", default: "pending", null: false
+    t.string "result"
+    t.jsonb "proposal"
+    t.string "confidence"
+    t.text "reason"
+    t.text "evidence"
+    t.jsonb "sources"
+    t.jsonb "applied_changes"
+    t.text "error_message"
+    t.datetime "decided_at"
+    t.bigint "resolved_by_user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "target_type", "target_id"], name: "index_review_tasks_on_active_target", unique: true, where: "((status)::text = ANY ((ARRAY['pending'::character varying, 'processing'::character varying])::text[]))"
+    t.index ["resolved_by_user_id"], name: "index_review_tasks_on_resolved_by_user_id"
+    t.index ["status", "kind"], name: "index_review_tasks_on_status_and_kind"
+    t.index ["target_type", "target_id"], name: "index_review_tasks_on_target_type_and_target_id"
+  end
+
   create_table "series_songs", force: :cascade do |t|
     t.bigint "anime_series_id", null: false
     t.datetime "created_at", null: false
@@ -230,6 +255,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_100000) do
   add_foreign_key "data_check_results", "data_check_runs"
   add_foreign_key "platform_link_attempts", "songs"
   add_foreign_key "platform_links", "songs"
+  add_foreign_key "review_tasks", "users", column: "resolved_by_user_id"
   add_foreign_key "series_songs", "anime_series"
   add_foreign_key "series_songs", "songs"
   add_foreign_key "songs", "albums"

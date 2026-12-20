@@ -1,0 +1,164 @@
+require 'rails_helper'
+
+RSpec.describe Reviews::ArtistClassification do
+  let!(:ai_bot) { create(:user, email: User::AI_USER_EMAIL, role: :ai) }
+  let(:anime) { create(:anime, title: "このすば") }
+  let(:artist) { create(:artist, name: "アクア（雨宮天）", created_by_user: ai_bot, updated_by_user: ai_bot) }
+  let(:task) { create(:review_task, target: artist) }
+
+  before { create(:anime_song, anime:, song: create(:song, artist:)) }
+
+  def proposal(**attrs)
+    {
+      "artist_type" => "character", "anime_id" => anime.id,
+      "relations" => [ { "relation_type" => "voice_of", "role" => "voice_actor", "name" => "雨宮天" } ],
+      "confidence" => "high", "evidence" => "アクア（声 - 雨宮天）"
+    }.merge(attrs.deep_stringify_keys)
+  end
+
+  def apply(force: false, **attrs) = described_class.apply(task, proposal(**attrs), user: ai_bot, force:)
+
+  describe ".apply" do
+    it "high で検証を通れば、種別・所属アニメ・関係が付いて applied になる" do
+      outcome = apply
+
+      expect(outcome.result).to eq("applied")
+      artist.reload
+      expect(artist).to be_character
+      expect(artist.anime).to eq(anime)
+      expect(artist.voice_actors.map(&:name)).to eq([ "雨宮天" ])
+      expect(artist.classified_at).to be_present
+      expect(artist.updated_by_user).to eq(ai_bot)
+      expect(outcome.applied_changes["artist"]).to eq("artist_type" => %w[person character], "anime_id" => [ nil, anime.id ])
+      expect(outcome.applied_changes["relations_added"]).to eq([ { "relation_type" => "voice_of", "from" => "雨宮天", "to" => "アクア（雨宮天）" } ])
+    end
+
+    it "関係の相手が未登録なら AI ボットの作成として作り、その相手にもタスクを積む" do
+      apply
+
+      voice_actor = Artist.find_by!(name: "雨宮天")
+      expect(voice_actor).to be_person
+      expect(voice_actor.created_by_user).to eq(ai_bot)
+      expect(ReviewTask.pending.where(target: voice_actor, trigger: "import")).to exist
+    end
+
+    it "同じ正規化名の既存のアーティストがあればそれを使い、作らない" do
+      existing = create(:artist, name: "雨宮 天")
+
+      expect { apply }.not_to change(Artist, :count)
+      expect(artist.reload.voice_actors).to eq([ existing ])
+      expect(ReviewTask.where(target: existing)).not_to exist
+    end
+
+    it "ユニットとメンバーを結べる" do
+      outcome = apply(artist_type: "unit", anime_id: nil,
+                      relations: [ { relation_type: "member_of", role: "member", name: "南條愛乃" } ])
+
+      expect(outcome.result).to eq("applied")
+      expect(artist.reload).to be_unit
+      expect(artist.unit_members.map(&:name)).to eq([ "南條愛乃" ])
+    end
+
+    it "判定が今と同じなら unchanged で、classified_at は入る" do
+      outcome = apply(artist_type: "person", anime_id: nil, relations: [])
+
+      expect(outcome.result).to eq("unchanged")
+      expect(artist.reload.classified_at).to be_present
+    end
+
+    it "既存の関係は消さない" do
+      other_unit = create(:artist, artist_type: :unit)
+      ArtistRelation.create!(from_artist: artist, to_artist: other_unit, relation_type: :member_of)
+
+      apply
+
+      expect(artist.reload.units).to eq([ other_unit ])
+    end
+
+    context "自動で適用する条件を満たさないとき" do
+      shared_examples "何も変えずに needs_review" do |reason|
+        it do
+          outcome = subject
+
+          expect(outcome.result).to eq("needs_review")
+          expect(outcome.reason).to include(reason)
+          artist.reload
+          expect(artist).to be_person
+          expect(artist.classified_at).to be_nil
+          expect(ArtistRelation.count).to eq(0)
+          expect(Artist.where(name: "雨宮天")).not_to exist
+        end
+      end
+
+      context("medium") { subject { apply(confidence: "medium") }; it_behaves_like "何も変えずに needs_review", "確度" }
+      context("根拠が空") { subject { apply(evidence: "") }; it_behaves_like "何も変えずに needs_review", "根拠" }
+      context("候補に無いアニメ") { subject { apply(anime_id: create(:anime).id) }; it_behaves_like "何も変えずに needs_review", "所属アニメ" }
+      context("不正な種別") { subject { apply(artist_type: "joint") }; it_behaves_like "何も変えずに needs_review", "種別" }
+      context("立場と合わない関係") do
+        subject { apply(relations: [ { relation_type: "voice_of", role: "character", name: "雨宮天" } ]) }
+
+        it_behaves_like "何も変えずに needs_review", "結べない"
+      end
+      context("人が最後に編集したアーティスト") do
+        subject { apply }
+
+        before { artist.update!(updated_by_user: create(:user, :admin)) }
+
+        it_behaves_like "何も変えずに needs_review", "人が最後に編集"
+      end
+      context("既存の相手の種別が関係に合わない") do
+        subject { apply }
+
+        before { create(:artist, name: "雨宮天", artist_type: :unit) }
+
+        it "変えずに needs_review" do
+          outcome = subject
+
+          expect(outcome.result).to eq("needs_review")
+          expect(outcome.reason).to include("適用できない")
+          expect(artist.reload).to be_person
+          expect(ArtistRelation.count).to eq(0)
+        end
+      end
+    end
+
+    context "force: true" do
+      it "medium・人が編集したアーティストでも適用する" do
+        artist.update!(updated_by_user: create(:user, :admin))
+
+        expect(apply(force: true, confidence: "medium").result).to eq("applied")
+      end
+
+      it "合わない関係は needs_review のまま" do
+        outcome = apply(force: true, relations: [ { relation_type: "voice_of", role: "character", name: "雨宮天" } ])
+
+        expect(outcome.result).to eq("needs_review")
+      end
+    end
+  end
+
+  describe ".payload" do
+    it "アーティスト・曲・アニメの候補・関係が入る" do
+      series = create(:anime_series)
+      anime.update!(anime_series: series, wikipedia_url: "https://ja.wikipedia.org/wiki/x")
+      sibling = create(:anime, anime_series: series)
+
+      payload = described_class.payload(task)
+
+      expect(payload[:artist]).to include(id: artist.id, name: "アクア（雨宮天）", artist_type: "person")
+      expect(payload[:songs].first[:animes].first).to include(id: anime.id, song_type: "op", wikipedia_url: "https://ja.wikipedia.org/wiki/x")
+      expect(payload[:candidate_animes].map { |a| a[:id] }).to contain_exactly(anime.id, sibling.id)
+      expect(payload[:relations]).to eq([])
+    end
+  end
+
+  describe ".bulk_targets" do
+    it "未調査で連名でないアーティスト" do
+      joint = create(:artist, artist_type: :joint)
+      classified = create(:artist, classified_at: Time.current)
+
+      expect(described_class.bulk_targets).to include(artist)
+      expect(described_class.bulk_targets).not_to include(joint, classified)
+    end
+  end
+end
