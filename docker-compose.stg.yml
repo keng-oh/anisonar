@@ -1,7 +1,8 @@
 # ステージの compose。Dokploy に本番とは別の Compose として登録して使う。
 # 目的は n8n のワークフローなど、本番の前に通しで試したいものの確認。
 # - イメージは stg タグ（${IMAGE} で差し替え可）。ブランチを試すときは、そのブランチのイメージを stg タグで push して再デプロイする
-# - RAILS_ENV は production のまま（staging 環境は作らない）。本番との違いは下の「ステージで止めるもの」に集める
+# - RAILS_ENV は staging。設定は config/environments/staging.rb が production.rb を読み込んで、違い（メールを MailHog へ）だけ上書きする。
+#   定期ジョブ（config/cron.yml）は本番でしか読み込まないので、ステージでは動かない
 # - 環境変数は Dokploy が Doppler の stg の設定から取得する。DB_PASSWORD・SECRET_KEY_BASE・N8N_API_TOKEN は本番と別の値にする
 # - RAILS_MASTER_KEY は渡さない。アプリが credentials から使うのは secret_key_base だけなので、SECRET_KEY_BASE で足りる。
 #   本番の master key をステージに置くと、本番の credentials を復号でき、ステージで署名した Cookie も本番で通ってしまう
@@ -10,7 +11,7 @@ x-app: &app
   restart: unless-stopped
   environment:
     TZ: Asia/Tokyo
-    RAILS_ENV: production
+    RAILS_ENV: staging
     SECRET_KEY_BASE: ${SECRET_KEY_BASE}
     APP_HOST: ${APP_HOST}
     DB_HOST: db
@@ -19,12 +20,10 @@ x-app: &app
     ANNICT_API_TOKEN: ${ANNICT_API_TOKEN}
     N8N_API_TOKEN: ${N8N_API_TOKEN}
     # --- ステージで止めるもの（Doppler の値に関係なく、ここで固定する） ---
-    # 定期ジョブ（config/cron.yml）を読み込まない。Spotify の照合や DB のダンプが本番と同じ間隔で動くのを防ぐ
-    SIDEKIQ_CRON_DISABLED: '1'
     # Spotify は本番と同じアプリを共用しているので渡さない（呼ばれても認証で失敗する）
     SPOTIFY_CLIENT_ID: ''
     SPOTIFY_CLIENT_SECRET: ''
-    # 通知とメールを本番の宛先に飛ばさない（空なら通知は送られない）
+    # 通知を本番の宛先に飛ばさない（空なら通知は送られない）。メールは staging.rb で MailHog に送る
     DISCORD_WEBHOOK_URL: ''
     NTFY_URL: ''
     RESEND_API_KEY: ''
@@ -64,6 +63,25 @@ services:
     restart: unless-stopped
     volumes:
       - stg_redis_data:/data
+
+  # 以下の 2 つは認証が無い。ステージのドメインは LAN と tailnet の中からしか届かないので、Dokploy の Domains で
+  # 同じ届き方のドメインだけを割り当てる（インターネットから届くドメインやホストのポートには出さない）
+  mailhog:
+    image: mailhog/mailhog
+    restart: unless-stopped
+    expose:
+      - '8025'
+
+  pgweb:
+    image: sosedoff/pgweb
+    restart: unless-stopped
+    environment:
+      PGWEB_DATABASE_URL: postgres://anisonar:${DB_PASSWORD}@db:5432/anisonar_production?sslmode=disable
+    expose:
+      - '8081'
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   stg_postgres_data:
