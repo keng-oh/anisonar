@@ -86,7 +86,7 @@ test:
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
 # for a full overview on how database connection configuration can be specified.
 #
-production:
+production: &production
   primary: &primary_production
     <<: *default
     database: anisonar_production
@@ -102,3 +102,6 @@ production:
     <<: *primary_production
     database: anisonar_production_cable
     migrations_paths: db/cable_migrate
+
+# ステージ（docker-compose.stg.yml）。DB は本番と同じ名前で、ステージ専用のコンテナにある
+staging: *production
