@@ -2,7 +2,10 @@ require "sidekiq/web"
 
 Rails.application.routes.draw do
   devise_for :users
-  mount Sidekiq::Web => "/sidekiq"
+  # ジョブの削除・再実行ができるので管理者だけに見せる。それ以外はルートが無い扱い（404）にして存在も知らせない
+  authenticate :user, ->(user) { user.admin? } do
+    mount Sidekiq::Web => "/sidekiq"
+  end
 
   root to: "home#index"
   resources :animes, only: [ :index, :show ]
