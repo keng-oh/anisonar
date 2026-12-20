@@ -1,5 +1,5 @@
 module Reviews
-  # n8n の判定を保存し、種類のクラスで検証・適用してタスクを done にする
+  # n8n の判定を保存し（proposal は本文をそのまま。管理画面の「この内容で適用」でも同じものを使う）、種類のクラスで検証・適用してタスクを done にする
   class ResultImporter
     def self.call(...) = new(...).call
 
@@ -11,7 +11,7 @@ module Reviews
 
     def call
       @task.update!(
-        proposal: @params.except("confidence", "reason", "evidence", "sources"),
+        proposal: @params,
         confidence: @params["confidence"].to_s.presence,
         reason: @params["reason"].to_s.presence,
         evidence: @params["evidence"].to_s.presence,
@@ -31,7 +31,7 @@ module Reviews
     private
 
       def apply
-        Registry.fetch(@task.kind).apply(@task, @task.proposal.merge("confidence" => @task.confidence, "evidence" => @task.evidence), user: @user)
+        Registry.fetch(@task.kind).apply(@task, @task.proposal, user: @user)
       rescue => e
         Rails.error.report(e, handled: true, context: { review_task_id: @task.id })
         Outcome.needs_review("適用中にエラー: #{e.class}: #{e.message}".truncate(500))

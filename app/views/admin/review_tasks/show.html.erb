@@ -1,0 +1,61 @@
+<% content_for :title, "見直し ##{@task.id} | 管理画面" %>
+
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">見直し #<%= @task.id %></h1>
+  <%= link_to "← 見直し", admin_review_tasks_path(kind: @task.kind), class: "btn btn-ghost btn-sm" %>
+</div>
+
+<div class="card bg-base-100 shadow-sm max-w-4xl">
+  <div class="card-body gap-4">
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+      <span class="font-semibold"><%= Reviews::Registry.find(@task.kind)&.const_get(:LABEL) %></span>
+      <span class="badge badge-sm"><%= review_task_state_label(@task) %></span>
+      <span class="text-base-content/60">きっかけ: <%= t("enums.review_task_trigger.#{@task.trigger}") %></span>
+      <% if @task.decided_at %><span class="text-base-content/60">判定: <%= @task.decided_at.strftime("%Y-%m-%d %H:%M") %></span><% end %>
+      <% if @task.resolved_by_user %><span class="text-base-content/60">処理した人: <%= @task.resolved_by_user.email %></span><% end %>
+    </div>
+
+    <div>
+      <% path = review_target_path(@task) %>
+      対象: <%= path ? link_to(@task.target.try(:name) || @task.target_id, path, class: "link font-semibold") : "（削除済み）" %>
+    </div>
+
+    <table class="table table-sm">
+      <thead><tr><th>今の値</th><th>提案</th></tr></thead>
+      <tbody><tr><%= render "admin/review_tasks/kinds/#{@task.kind}", task: @task, animes: @proposal_animes %></tr></tbody>
+    </table>
+
+    <dl class="text-sm grid grid-cols-[8rem_1fr] gap-2">
+      <dt class="text-base-content/60">確度</dt>
+      <dd><%= @task.confidence && t("enums.review_task_confidence.#{@task.confidence}", default: @task.confidence) %></dd>
+      <dt class="text-base-content/60">要確認の理由</dt>
+      <dd class="whitespace-pre-wrap"><%= @task.reason %></dd>
+      <dt class="text-base-content/60">判定の理由</dt>
+      <dd class="whitespace-pre-wrap"><%= @task.proposal&.dig("reason") %></dd>
+      <dt class="text-base-content/60">根拠</dt>
+      <dd class="whitespace-pre-wrap"><%= @task.evidence %></dd>
+      <dt class="text-base-content/60">出典</dt>
+      <dd>
+        <% Array(@task.sources).each do |url| %>
+          <div><%= link_to url, url, target: "_blank", rel: "noopener noreferrer", class: "link break-all" if url.to_s.start_with?("http") %></div>
+        <% end %>
+      </dd>
+      <% if @task.error_message.present? %>
+        <dt class="text-base-content/60">エラー</dt>
+        <dd class="whitespace-pre-wrap"><%= @task.error_message %></dd>
+      <% end %>
+      <% if @task.applied_changes.present? %>
+        <dt class="text-base-content/60">適用した変更</dt>
+        <dd><pre class="text-xs whitespace-pre-wrap"><%= JSON.pretty_generate(@task.applied_changes) %></pre></dd>
+      <% end %>
+    </dl>
+
+    <% if @task.result_needs_review? %>
+      <div class="flex gap-2">
+        <%= button_to "この内容で適用", apply_admin_review_task_path(@task), method: :post, class: "btn btn-primary btn-sm",
+              form: { data: { turbo_confirm: "提案の内容で適用します。よろしいですか？" } } %>
+        <%= button_to "却下", dismiss_admin_review_task_path(@task), method: :post, class: "btn btn-ghost btn-sm" %>
+      </div>
+    <% end %>
+  </div>
+</div>

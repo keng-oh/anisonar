@@ -1,0 +1,23 @@
+<%# 「アーティストの種別と関係」の今の値と提案。locals: task, animes（提案のアニメ ID → Anime） %>
+<% artist = task.target %>
+<% proposal = task.proposal || {} %>
+<td class="text-xs align-top">
+  <% if artist %>
+    <span class="badge badge-ghost badge-sm"><%= artist_type_label(artist.artist_type) %></span>
+    <% if artist.anime %><div class="mt-1"><%= artist.anime.title %></div><% end %>
+  <% else %>
+    <span class="text-base-content/50">（削除済み）</span>
+  <% end %>
+</td>
+<td class="text-xs align-top">
+  <% if proposal["artist_type"].present? %>
+    <span class="badge badge-primary badge-sm"><%= artist_type_label(proposal["artist_type"]) %></span>
+  <% end %>
+  <% if (anime = animes[proposal["anime_id"].to_i]) %>
+    <div class="mt-1"><%= anime.title %></div>
+  <% end %>
+  <% Array(proposal["relations"]).each do |relation| %>
+    <% next unless relation.is_a?(Hash) %>
+    <div class="mt-1"><%= review_relation_role_label(relation["role"]) %>: <%= relation["name"] %></div>
+  <% end %>
+</td>

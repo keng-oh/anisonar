@@ -14,7 +14,7 @@ RSpec.describe Reviews::ResultImporter do
     task.reload
     expect(task).to be_done
     expect(task.result).to eq("applied")
-    expect(task.proposal).to eq("artist_type" => "unit", "relations" => [])
+    expect(task.proposal).to include("artist_type" => "unit", "relations" => [], "confidence" => "high")
     expect(task).to have_attributes(confidence: "high", reason: "ユニットの記事がある", evidence: "日本の音楽ユニット",
                                     sources: [ "https://ja.wikipedia.org/wiki/x" ])
     expect(task.decided_at).to be_present

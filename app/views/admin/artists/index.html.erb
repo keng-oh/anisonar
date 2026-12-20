@@ -26,6 +26,11 @@
         { selected: params[:joint] },
         class: "select select-bordered" %>
 
+  <%= f.select :classified,
+        [ [ "見直し: 全て", "" ], [ "未調査", "unclassified" ] ],
+        { selected: params[:classified] },
+        class: "select select-bordered" %>
+
   <%= f.select :sort,
         [ [ "新しい順", "newest" ], [ "古い順", "oldest" ], [ "名前順", "name" ], [ "曲数の多い順", "songs_count" ] ],
         { selected: params[:sort] || "newest" },

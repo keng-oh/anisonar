@@ -38,6 +38,12 @@ Rails.application.routes.draw do
       resources :relations, only: [ :create, :destroy ], controller: "artist_relations"
     end
     resources :data_checks, only: [ :index, :show, :create ]
+    resources :review_tasks, only: [ :index, :show, :create ] do
+      member do
+        post :apply
+        post :dismiss
+      end
+    end
     resources :integrations, only: [] do
       collection do
         get :cover_images

@@ -3,6 +3,8 @@
 <div class="max-w-2xl">
   <h1 class="text-2xl font-bold mb-6">アーティスト編集: <%= @artist.name %></h1>
 
+  <%= render "review_task", task: @review_task if @review_task %>
+
   <%= render "form", artist: @artist %>
 
   <div class="mt-4">

@@ -60,7 +60,7 @@ RSpec.describe "Api::N8n::ReviewTasks", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include("result" => "applied")
       expect(task.reload).to be_done
-      expect(task.proposal).to eq("artist_type" => "unit", "relations" => [])
+      expect(task.proposal).to include("artist_type" => "unit", "relations" => [], "confidence" => "high")
     end
   end
 end
