@@ -42,6 +42,18 @@ RSpec.describe "Admin::DataChecks", type: :request do
       expect(response.body).to include("青春コンプレックス (TV size)", "含まれる文字列: TV size", edit_admin_song_path(song))
     end
 
+    it "帰属の誤りの疑いの show に、曲の紐づけから曲の編集画面へのリンクが出る" do
+      run = create(:data_check_run)
+      link = create(:series_song)
+      result = run.results.create!(check_key: DataChecks::SeriesAttribution::KEY, findings_count: 1)
+      result.findings.create!(record: link, label: link.song.title, detail: "シリーズに直接紐づいている")
+
+      get admin_data_check_path(DataChecks::SeriesAttribution::KEY)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("帰属の誤りの疑い", "シリーズに直接紐づいている", edit_admin_song_path(link.song))
+    end
+
     it "show はレコードが消えていてもリンクなしで表示できる" do
       _run, song = create_run_with_findings
       song.destroy!

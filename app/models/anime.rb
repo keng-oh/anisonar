@@ -71,6 +71,19 @@ class Anime < ApplicationRecord
     end
   end
 
+  # season の放送が today までに始まっているか。季節が無い（"2025-"）・未設定（nil）の作品は、年が今年以前なら始まっているとみなす。
+  # season の文字列は季節の名前の辞書順になり時系列で比べられないので、SEASON_NAMES_IN_ORDER の位置で比べる
+  def self.season_started?(season, today = Date.current)
+    year, name = season.to_s.split("-", 2)
+    return true if year.blank?
+
+    year = year.to_i
+    return year < today.year if year != today.year
+    return true if name.blank?
+
+    SEASON_NAMES_IN_ORDER.index(name).to_i <= (today.month - 1) / 3
+  end
+
   # 自身の楽曲、もしくは所属シリーズの共通楽曲があるアニメのみ
   scope :with_songs, -> {
     where(

@@ -7,7 +7,8 @@ module DataChecks
       UnsplitJointArtists,
       SpotifyNotFoundHeavyAnimes,
       CrawlFailures,
-      NoisySongTitles
+      NoisySongTitles,
+      SeriesAttribution
     ].freeze
 
     def self.find(key)
