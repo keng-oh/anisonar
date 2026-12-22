@@ -1,4 +1,5 @@
-<% content_for :title, "#{@series.name} | Anisonar" %>
+<% page_meta title: "#{@series.name} | Anisonar",
+             description: "『#{@series.name}』シリーズの各作品の OP・ED・挿入歌などの楽曲一覧。" %>
 
 <div class="mb-4">
   <%= link_to "← 一覧に戻る", animes_path, class: "btn btn-ghost btn-sm" %>

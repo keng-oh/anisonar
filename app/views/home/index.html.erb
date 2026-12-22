@@ -1,4 +1,14 @@
-<% content_for :title, "Anisonar | アニメの主題歌を、ジャケットから" %>
+<%# 最も新しい年（年の指定なし・不正な年・曲の無い年を含む）は / にまとめる。年の切り替えは棚だけを入れ替えるので <head> は変わらない %>
+<% latest = @year.nil? || @year == @years.first %>
+<% if latest %>
+  <% page_meta title: "Anisonar | アニメの主題歌を、ジャケットから",
+               description: "アニメの主題歌（OP・ED）や挿入歌を、放送年ごとにジャケットで眺めて探せるデータベース。曲から作品へ、作品から曲へたどれます。",
+               canonical: root_url %>
+<% else %>
+  <% page_meta title: "#{@year}年のアニメ主題歌 | Anisonar",
+               description: "#{@year}年に放送されたアニメの主題歌（OP・ED）を、ジャケットで眺めて探せます。曲から作品へ、作品から曲へたどれます。",
+               canonical: root_url(year: @year) %>
+<% end %>
 <% content_for :full_bleed, true %>
 
 <div class="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-6xl flex-col py-10 sm:py-14">
