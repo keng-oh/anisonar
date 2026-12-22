@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: light;
+  themes: false;
 }
 
-/* ブランドのテーマ（docs/design/Anisonar_color_theme.jpeg）。公開側・管理画面とも既定 */
+/* ブランドのテーマ（docs/design/Anisonar_color_theme.jpeg）。OS がダークモードのときに使う */
 @plugin "daisyui/theme" {
   name: "anisonar";
-  default: true;
-  prefersdark: false;
+  default: false;
+  prefersdark: true;
   color-scheme: dark;
   --color-base-100: #0D212A;
   --color-base-200: #071318;
@@ -29,6 +29,42 @@
   --color-warning-content: #071318;
   --color-error: #F87171;
   --color-error-content: #071318;
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* ブランドの明るいテーマ。既定（OS がライトモードのとき）。白地でも読めるよう、ボタンなどの色はパレットの濃い側（#006699）に寄せる */
+@plugin "daisyui/theme" {
+  name: "anisonar-light";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #FFFFFF;
+  --color-base-200: #F3F8FA;
+  --color-base-300: #DCE8ED;
+  --color-base-content: #0D212A;
+  --color-primary: #006699;
+  --color-primary-content: #FFFFFF;
+  --color-secondary: #00A88F;
+  --color-secondary-content: #FFFFFF;
+  --color-accent: #00D474;
+  --color-accent-content: #071318;
+  --color-neutral: #0D212A;
+  --color-neutral-content: #E8F4F8;
+  --color-info: #0284C7;
+  --color-info-content: #FFFFFF;
+  --color-success: #059669;
+  --color-success-content: #FFFFFF;
+  --color-warning: #F59E0B;
+  --color-warning-content: #071318;
+  --color-error: #DC2626;
+  --color-error-content: #FFFFFF;
   --radius-selector: 1rem;
   --radius-field: 0.5rem;
   --radius-box: 1rem;

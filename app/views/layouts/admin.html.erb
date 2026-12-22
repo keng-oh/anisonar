@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html x-data="{ theme: localStorage.getItem('anisonar-theme') === 'light' ? 'light' : 'anisonar' }" x-init="$watch('theme', v => localStorage.setItem('anisonar-theme', v))" :data-theme="theme">
+<html x-data="{ theme: ['anisonar', 'anisonar-light'].includes(localStorage.getItem('anisonar-theme')) ? localStorage.getItem('anisonar-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'anisonar' : 'anisonar-light') }" x-init="$watch('theme', v => localStorage.setItem('anisonar-theme', v))" :data-theme="theme">
   <head>
     <title><%= content_for(:title) || "管理画面 | Anisonar" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -31,7 +31,7 @@
           <div class="flex items-center gap-2 ml-auto">
             <!-- Theme toggle -->
             <button type="button" class="btn btn-ghost btn-circle btn-sm" title="テーマ切替"
-                    @click="theme = (theme === 'anisonar' ? 'light' : 'anisonar')">
+                    @click="theme = (theme === 'anisonar' ? 'anisonar-light' : 'anisonar')">
               <template x-if="theme === 'anisonar'">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/>
