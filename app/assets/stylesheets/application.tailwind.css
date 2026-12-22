@@ -1,4 +1,40 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: dracula --default, night, light;
+  themes: light;
+}
+
+/* ブランドのテーマ（docs/design/Anisonar_color_theme.jpeg）。公開側・管理画面とも既定 */
+@plugin "daisyui/theme" {
+  name: "anisonar";
+  default: true;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #0D212A;
+  --color-base-200: #071318;
+  --color-base-300: #143542;
+  --color-base-content: #E8F4F8;
+  --color-primary: #00F5D4;
+  --color-primary-content: #071318;
+  --color-secondary: #006699;
+  --color-secondary-content: #E8F4F8;
+  --color-accent: #00FF88;
+  --color-accent-content: #071318;
+  --color-neutral: #143542;
+  --color-neutral-content: #E8F4F8;
+  --color-info: #38BDF8;
+  --color-info-content: #071318;
+  --color-success: #2DD4A0;
+  --color-success-content: #071318;
+  --color-warning: #FBBF24;
+  --color-warning-content: #071318;
+  --color-error: #F87171;
+  --color-error-content: #071318;
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
 }
