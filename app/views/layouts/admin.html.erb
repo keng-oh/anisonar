@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html x-data="{ theme: localStorage.getItem('anisonar-theme') || 'night' }" x-init="$watch('theme', v => localStorage.setItem('anisonar-theme', v))" :data-theme="theme">
+<html x-data="{ theme: ['anisonar', 'anisonar-light'].includes(localStorage.getItem('anisonar-theme')) ? localStorage.getItem('anisonar-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'anisonar' : 'anisonar-light') }" x-init="$watch('theme', v => localStorage.setItem('anisonar-theme', v))" :data-theme="theme">
   <head>
     <title><%= content_for(:title) || "管理画面 | Anisonar" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
@@ -28,14 +31,14 @@
           <div class="flex items-center gap-2 ml-auto">
             <!-- Theme toggle -->
             <button type="button" class="btn btn-ghost btn-circle btn-sm" title="テーマ切替"
-                    @click="theme = (theme === 'night' ? 'light' : 'night')">
-              <template x-if="theme === 'night'">
+                    @click="theme = (theme === 'anisonar' ? 'anisonar-light' : 'anisonar')">
+              <template x-if="theme === 'anisonar'">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/>
                   <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
               </template>
-              <template x-if="theme !== 'night'">
+              <template x-if="theme !== 'anisonar'">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -67,13 +70,7 @@
 
           <!-- Logo -->
           <%= link_to admin_root_path, class: "flex items-center gap-3 px-5 py-5 border-b border-base-300" do %>
-            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-linear-to-br from-primary to-secondary">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path d="M9 18V5l12-2v13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="6" cy="18" r="3" stroke="white" stroke-width="2"/>
-                <circle cx="18" cy="16" r="3" stroke="white" stroke-width="2"/>
-              </svg>
-            </div>
+            <%= image_tag "logo.png", alt: "", class: "w-9 h-9 shrink-0" %>
             <div>
               <div class="font-bold text-sm tracking-tight text-base-content">Anisonar</div>
               <div class="text-xs opacity-40">管理パネル</div>
