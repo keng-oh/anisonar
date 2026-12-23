@@ -1,0 +1,10 @@
+<%# アクセス解析（Cloudflare Web Analytics）。トークン未設定（本番以外）なら何も出さない。 %>
+<% token = Rails.configuration.x.cloudflare_web_analytics_token %>
+<% if token.present? %>
+  <% if analytics_tracked %>
+    <%= tag.script type: "module", src: "https://static.cloudflareinsights.com/beacon.min.js", data: { cf_beacon: { token: token }.to_json } %>
+  <% else %>
+    <%# 計測しないページは Turbo ではなくフルリロードで開き、読み込み済みの計測スクリプトに数えさせない %>
+    <meta name="turbo-visit-control" content="reload">
+  <% end %>
+<% end %>
