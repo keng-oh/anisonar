@@ -1,4 +1,6 @@
 class AnimesController < ApplicationController
+  self.analytics_tracked = true
+
   include Pagy::Method
 
   def index

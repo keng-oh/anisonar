@@ -1,4 +1,6 @@
 class AnimeSeriesController < ApplicationController
+  self.analytics_tracked = true
+
   def show
     @series = AnimeSeries.find(params[:id])
     @animes = @series.animes.order(series_order: :asc, season: :asc, title: :asc)

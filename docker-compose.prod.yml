@@ -29,6 +29,7 @@ x-app: &app
     NTFY_URL: ${NTFY_URL}
     NTFY_USERNAME: ${NTFY_USERNAME}
     NTFY_PASSWORD: ${NTFY_PASSWORD}
+    CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${CLOUDFLARE_WEB_ANALYTICS_TOKEN}
   depends_on:
     db:
       condition: service_healthy

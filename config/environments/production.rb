@@ -68,6 +68,9 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
+  # アクセス解析（Cloudflare Web Analytics）のトークン。未設定ならタグを出さない。ステージでは staging.rb で打ち消す
+  config.x.cloudflare_web_analytics_token = ENV["CLOUDFLARE_WEB_ANALYTICS_TOKEN"].presence
+
   # Enable DNS rebinding protection and other `Host` header attacks.
   config.hosts = [ ENV.fetch("APP_HOST", "localhost") ]
 
