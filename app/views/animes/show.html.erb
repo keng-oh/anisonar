@@ -1,4 +1,7 @@
-<% content_for :title, "#{@anime.title} | Anisonar" %>
+<% season = season_label(@anime.season).presence %>
+<% page_meta title: "#{@anime.title} | Anisonar",
+             description: "『#{@anime.title}』#{"（#{season}）" if season}の OP・ED・挿入歌などの楽曲一覧。",
+             image: @anime.cover_image_url %>
 
 <div class="mb-4">
   <% if @anime.anime_series.present? %>
