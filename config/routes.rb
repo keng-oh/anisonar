@@ -12,6 +12,11 @@ Rails.application.routes.draw do
   resources :anime_series, only: [ :show ]
   resources :shelf_songs, only: [ :index ]
 
+  get "robots.txt", to: "robots#show", format: false
+  get "sitemap.xml", to: "sitemaps#index", as: :sitemap_index, format: false, defaults: { format: :xml }
+  get "sitemaps/:kind/:page.xml", to: "sitemaps#show", as: :sitemap, format: false, defaults: { format: :xml },
+    constraints: { kind: /pages|animes|anime_series/, page: /[1-9]\d*/ }
+
   get "mypage" => "mypage#show", as: :mypage
 
   namespace :admin do
