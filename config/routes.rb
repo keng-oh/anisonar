@@ -1,7 +1,15 @@
 require "sidekiq/web"
 
 Rails.application.routes.draw do
-  devise_for :users
+  # 一般の会員登録は閉じている（会員向けの機能を作るときに開き直す）。アカウント編集・削除のルートだけ残す
+  devise_for :users, skip: :registrations
+  devise_scope :user do
+    resource :registration,
+      only: [ :edit, :update, :destroy ],
+      path: "users",
+      controller: "devise/registrations",
+      as: :user_registration
+  end
   # ジョブの削除・再実行ができるので管理者だけに見せる。それ以外はルートが無い扱い（404）にして存在も知らせない
   authenticate :user, ->(user) { user.admin? } do
     mount Sidekiq::Web => "/sidekiq"
