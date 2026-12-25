@@ -47,4 +47,7 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # 問い合わせページの表示を確かめられるように、未設定なら例示用のアドレスを使う
+  config.x.contact_email = ENV.fetch("CONTACT_EMAIL", "contact@example.com").presence
 end
