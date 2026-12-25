@@ -1,0 +1,24 @@
+<% page_meta title: "お問い合わせ | Anisonar", description: "Anisonar へのお問い合わせ先です。" %>
+<% email = Rails.configuration.x.contact_email %>
+
+<article class="max-w-3xl mx-auto">
+  <h1 class="text-2xl font-bold mb-6">お問い合わせ</h1>
+
+  <p class="leading-relaxed">掲載情報の誤りのご指摘、権利者の方からのご連絡などは、下記のメールアドレスまでお送りください。</p>
+  <p class="leading-relaxed">内容を確認し、必要に応じてご連絡します。すべてのお問い合わせに返信できるとは限りません。</p>
+  <p class="leading-relaxed">いただいた情報の扱いは<%= link_to "プライバシーポリシー", privacy_path, class: "link" %>をご覧ください。</p>
+
+  <div class="mt-8 text-lg break-all">
+    <% if email %>
+      <span x-data="{ email: atob($el.dataset.contact) }" data-contact="<%= contact_email_data(email) %>">
+        <a class="link" :href="'mailto:' + email" x-text="email"></a>
+      </span>
+      <noscript>
+        <p><%= contact_email_obfuscated(email) %></p>
+        <p class="text-sm">[at] を @ に置き換えてお送りください。</p>
+      </noscript>
+    <% else %>
+      <p>現在、お問い合わせ先を準備中です。</p>
+    <% end %>
+  </div>
+</article>

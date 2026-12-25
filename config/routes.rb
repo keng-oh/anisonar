@@ -21,6 +21,7 @@ Rails.application.routes.draw do
   resources :shelf_songs, only: [ :index ]
   get "terms" => "pages#terms", as: :terms
   get "privacy" => "pages#privacy", as: :privacy
+  get "contact" => "pages#contact", as: :contact
 
   get "robots.txt", to: "robots#show", format: false
   get "sitemap.xml", to: "sitemaps#index", as: :sitemap_index, format: false, defaults: { format: :xml }

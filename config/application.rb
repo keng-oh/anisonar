@@ -42,5 +42,8 @@ module Anisonar
     config.generators.system_tests = nil
 
     config.i18n.default_locale = :ja
+
+    # 問い合わせページに載せる専用のメールアドレス。空なら「準備中」と出す
+    config.x.contact_email = ENV["CONTACT_EMAIL"].presence
   end
 end
