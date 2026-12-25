@@ -20,7 +20,7 @@ RSpec.describe "アクセス解析のタグ", type: :request do
       anime = create(:anime)
       series = create(:anime_series)
 
-      [ "/", "/animes", "/animes/#{anime.id}", "/anime_series/#{series.id}" ].each do |path|
+      [ "/", "/animes", "/animes/#{anime.id}", "/anime_series/#{series.id}", "/terms", "/privacy" ].each do |path|
         get path
         expect(response).to have_http_status(:ok), path
         expect(response.body).to include(beacon), path

@@ -19,6 +19,8 @@ Rails.application.routes.draw do
   resources :animes, only: [ :index, :show ]
   resources :anime_series, only: [ :show ]
   resources :shelf_songs, only: [ :index ]
+  get "terms" => "pages#terms", as: :terms
+  get "privacy" => "pages#privacy", as: :privacy
 
   get "robots.txt", to: "robots#show", format: false
   get "sitemap.xml", to: "sitemaps#index", as: :sitemap_index, format: false, defaults: { format: :xml }
