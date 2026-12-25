@@ -17,20 +17,16 @@ module Spotify
       backfill_artist_spotify_id(track) if stage == :own
 
       album_data = track["album"] || {}
-
-      if album_data["id"].present? && album_data["name"].present?
-        album = Album.find_or_create_by!(spotify_album_id: album_data["id"]) do |a|
-          a.name         = album_data["name"]
-          a.image_url    = album_data.dig("images", 0, "url")
-          a.release_date = album_data["release_date"]
-        end
-        @song.update_columns(album_id: album.id)
-      end
-
-      link = @song.platform_links.find_or_initialize_by(platform: :spotify)
-      link.platform_track_id = track["id"]
-      link.save!
-      link
+      Spotify::TrackLinker.call(
+        song:             @song,
+        track_id:         track["id"],
+        album_attributes: {
+          spotify_album_id: album_data["id"],
+          name:             album_data["name"],
+          image_url:        album_data.dig("images", 0, "url"),
+          release_date:     album_data["release_date"]
+        }
+      )
     end
 
     private

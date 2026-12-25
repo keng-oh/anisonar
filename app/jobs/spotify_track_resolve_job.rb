@@ -13,7 +13,6 @@ class SpotifyTrackResolveJob < ApplicationJob
     link = Spotify::TrackResolver.call(song: song.reload)
 
     if link
-      song.platform_link_attempts.spotify.delete_all
       Rails.logger.info "[SpotifyTrackResolveJob] song_id=#{song_id} resolved track_id=#{link.platform_track_id}"
     else
       record_not_found(song)
