@@ -81,7 +81,7 @@ docker compose run --rm --no-deps web bin/bundler-audit
 - 作業は main から切った feature ブランチ（`feat/...`, `fix/...`, `chore/...`）で行い、push まで
 - **Issue・PR の作成や更新（本文の編集・コメント・クローズを含む）は、先に文面を見せてユーザーの承認を得てから**
   `gh` で書き込む。承認なしに GitHub へ書き込まない
-  - 例外: issue-flow の無人実行（`/issue-run` が起動する実装・修正）は、skill の手順どおり feature ブランチの push と
+  - 例外: `issue` スキルの無人実行（`/issue run` が起動する実装・修正）は、skill の手順どおり feature ブランチの push と
     PR の作成まで承認なしで行ってよい。マージは人間が行う
 - main は ruleset で保護されている（PR 必須、CI: test / lint / scan_ruby 必須）
 - **本番デプロイは `v*.*.*` タグの push で走る**（`.github/workflows/deploy.yml`）。イメージを ghcr.io に push したあと
