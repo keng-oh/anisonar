@@ -24,7 +24,7 @@ module Api
 
         def candidate_json(track, artist_name:)
           album = track["album"] || {}
-          matched_artist = track["artists"].find { |a| normalize(a["name"]) == normalize(artist_name) }
+          matched_artist = track["artists"].find { |a| NameNormalizer.call(a["name"]) == NameNormalizer.call(artist_name) }
           {
             id: track["id"],
             name: track["name"],
@@ -36,11 +36,6 @@ module Api
             album_release_date: album["release_date"],
             url: "https://open.spotify.com/track/#{track['id']}"
           }
-        end
-
-        # Songs::ArtistResolver と同じ正規化（空白除去）で表記揺れを吸収する
-        def normalize(str)
-          str.to_s.unicode_normalize(:nfkc).downcase.gsub(/\s+/, "")
         end
     end
   end
