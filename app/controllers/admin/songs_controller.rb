@@ -55,18 +55,16 @@ module Admin
     def spotify_link
       song = Song.find(params[:id])
 
-      if params[:album_platform_id].present? && params[:album_name].present?
-        album = Album.find_or_create_by!(spotify_album_id: params[:album_platform_id]) do |a|
-          a.name         = params[:album_name]
-          a.image_url    = params[:album_image_url]
-          a.release_date = params[:album_release_date]
-        end
-        song.update_columns(album_id: album.id)
-      end
-
-      link = song.platform_links.find_or_initialize_by(platform: :spotify)
-      link.platform_track_id = params[:platform_track_id]
-      link.save!
+      Spotify::TrackLinker.call(
+        song:             song,
+        track_id:         params[:platform_track_id],
+        album_attributes: {
+          spotify_album_id: params[:album_platform_id],
+          name:             params[:album_name],
+          image_url:        params[:album_image_url],
+          release_date:     params[:album_release_date]
+        }
+      )
 
       backfill_artist_spotify_id(song.artist, params[:artist_spotify_id])
       redirect_to edit_admin_song_path(song, return_to: params[:return_to].presence), notice: "「#{song.title}」をSpotifyと連携しました"

@@ -14,6 +14,21 @@ RSpec.describe Spotify::TrackResolver do
     expect(artist.reload.spotify_artist_id).to eq("eir")
   end
 
+  it "トラックの収録アルバムを曲に保存する" do
+    song = Song.create!(title: "IGNITE", artist: create(:artist, name: "藍井エイル"))
+    allow(client).to receive(:search_track).and_return([ {
+      "id" => "t1", "name" => "IGNITE", "artists" => [ { "id" => "eir", "name" => "藍井エイル" } ],
+      "album" => { "id" => "al1", "name" => "アルバムA", "release_date" => "2024-01-01",
+                   "images" => [ { "url" => "https://example.com/large.jpg" }, { "url" => "https://example.com/small.jpg" } ] }
+    } ])
+
+    described_class.call(song: song, client: client)
+
+    expect(song.reload.album).to have_attributes(
+      spotify_album_id: "al1", name: "アルバムA", image_url: "https://example.com/large.jpg", release_date: "2024-01-01"
+    )
+  end
+
   # 部分一致をやめたので、メンバー1人のトラック（雨宮天名義）には紐づけず、ID も補完しない
   it "連名の形のアーティストは、メンバー単独のトラックに紐づけず、ID も補完しない" do
     joint = create(:artist, name: "アクア（雨宮天）、めぐみん（高橋李依）")
