@@ -24,7 +24,7 @@ module Admin
       if @song.persisted?
         redirect_to all_admin_songs_path, notice: "「#{@song.title}」を登録しました"
       else
-        render :new, status: :unprocessable_entity
+        render_failed_save :new
       end
     end
 
@@ -41,7 +41,7 @@ module Admin
       if @song.errors.none?
         redirect_to return_to_list_path(all_admin_songs_path), notice: "「#{@song.title}」を更新しました"
       else
-        render :edit, status: :unprocessable_entity
+        render_failed_save :edit
       end
     end
 
@@ -99,12 +99,23 @@ module Admin
         {
           song:            @song,
           artist_id:       params.dig(:song, :artist_id),
-          anime_entries:   params.dig(:song, :anime_entries)  || [],
-          series_entries:  params.dig(:song, :series_entries) || [],
+          anime_entries:   entry_params(:anime_entries, :anime_id),
+          series_entries:  entry_params(:series_entries, :anime_series_id),
           user:            current_user
         }
       end
 
+      # フォームの添字付きの名前は { "0" => {...} } の形で届くので、配列に直す
+      def entry_params(key, id_key)
+        entries = params.dig(:song, key).presence&.values || []
+        entries.map { |e| { id_key => e[id_key], song_type: e[:song_type] } }
+      end
+
+      # 紐づけの配列を置くのは保存に失敗したときだけ。フォームは nil なら DB の内容を表示する
+      def render_failed_save(template)
+        @anime_entries, @series_entries = service_params.values_at(:anime_entries, :series_entries)
+        render template, status: :unprocessable_entity
+      end
 
       # 選んだトラックのアーティスト情報で、まだ spotify_artist_id が無いアーティストにだけ補完する
       def backfill_artist_spotify_id(artist, spotify_artist_id)

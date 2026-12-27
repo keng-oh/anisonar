@@ -22,10 +22,8 @@ module Songs
 
     def call
       ApplicationRecord.transaction do
-        artist = Artist.find_by(id: @artist_id)
-        break unless artist
-
-        @song.artist = artist
+        # 見つからないときは nil を入れ、Song の必須の検証でエラーにする
+        @song.artist = Artist.find_by(id: @artist_id)
         @song.updated_by_user = @user unless @additive && @song.persisted?
 
         raise ActiveRecord::Rollback unless @song.save
