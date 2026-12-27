@@ -7,14 +7,18 @@ module Reviews
 
     ARTIST_TYPES = %w[person unit character].freeze
 
-    # role は関係の相手の立場。相手が関係の from / to のどちらに来るか、相手を作るときの種別、
-    # 自分（見直す対象）が取れる種別を決める
+    # role は関係の相手の立場。相手が関係の from / to のどちらに来るか、相手が取れる種別、
+    # 自分（見直す対象）が取れる種別を決める。
+    # 相手の種別が 2 つ以上ある立場（メンバー）では、どれかを判定の artist_type で受け取る
     ROLES = {
-      "voice_actor" => { relation_type: "voice_of",  counterpart: :from, artist_type: "person",    self_types: %w[character] },
-      "character"   => { relation_type: "voice_of",  counterpart: :to,   artist_type: "character", self_types: %w[person] },
-      "member"      => { relation_type: "member_of", counterpart: :from, artist_type: "person",    self_types: %w[unit] },
-      "unit"        => { relation_type: "member_of", counterpart: :to,   artist_type: "unit",      self_types: %w[person character] }
+      "voice_actor" => { relation_type: "voice_of",  counterpart: :from, counterpart_types: %w[person],           self_types: %w[character] },
+      "character"   => { relation_type: "voice_of",  counterpart: :to,   counterpart_types: %w[character],        self_types: %w[person] },
+      "member"      => { relation_type: "member_of", counterpart: :from, counterpart_types: %w[person character], self_types: %w[unit] },
+      "unit"        => { relation_type: "member_of", counterpart: :to,   counterpart_types: %w[unit],             self_types: %w[person character] }
     }.freeze
+
+    # 関係の相手と同名のアーティストが、判定と違う種別でしか登録されていない
+    class CounterpartTypeMismatch < StandardError; end
 
     def self.bulk_targets
       Artist.where.not(artist_type: :joint).unclassified
@@ -41,9 +45,9 @@ module Reviews
       outcome = begin
         apply_in_transaction(created)
       rescue ActiveRecord::RecordInvalid => e
-        created.clear
-        @artist.reload
-        Outcome.needs_review("適用できない: #{e.record.class.model_name.human} #{e.record.errors.full_messages.join('、')}")
+        rolled_back(created, "#{e.record.class.model_name.human} #{e.record.errors.full_messages.join('、')}")
+      rescue CounterpartTypeMismatch => e
+        rolled_back(created, e.message)
       end
 
       Enqueuer.call(kind: KEY, targets: created, trigger: :import) if created.any?
@@ -74,6 +78,12 @@ module Reviews
             "artists_created" => created.map { |a| { "id" => a.id, "name" => a.name, "artist_type" => a.artist_type } }
           })
         end
+      end
+
+      def rolled_back(created, reason)
+        created.clear
+        @artist.reload
+        Outcome.needs_review("適用できない: #{reason}")
       end
 
       def new_artist_type = @proposal["artist_type"].to_s
@@ -111,14 +121,25 @@ module Reviews
         return [ "#{label}の名前が空" ] if relation["name"].blank?
         return [ "#{label}は種別「#{new_artist_type}」と結べない" ] unless role[:self_types].include?(new_artist_type)
 
-        if role[:artist_type] == "character" && !candidate_anime_ids.include?(counterpart_anime_id(relation))
+        type = counterpart_type(relation, role)
+        return [ "#{label}の種別が不正（#{relation['artist_type'].presence || 'なし'}）" ] unless type
+
+        if type == "character" && !candidate_anime_ids.include?(counterpart_anime_id(relation))
           return [ "#{label}のキャラクターの所属アニメが候補に無い" ]
         end
         []
       end
 
+      # 相手の種別。判定で受け取る立場なのに、無い・不正なら nil
+      def counterpart_type(relation, role)
+        types = role[:counterpart_types]
+        types.one? ? types.first : relation["artist_type"].presence_in(types)
+      end
+
+      # メンバーの所属アニメは、ユニットの判定に付いた anime_id で代用しない（ユニットに所属アニメは無く、根拠にならない）
       def counterpart_anime_id(relation)
-        (relation["anime_id"].presence || @proposal["anime_id"].presence)&.to_i
+        fallback = @proposal["anime_id"] unless relation["role"] == "member"
+        (relation["anime_id"].presence || fallback.presence)&.to_i
       end
 
       def edited_by_human?
@@ -128,8 +149,9 @@ module Reviews
       # 関係は足すだけで、既存の関係は消さない。足した関係を返す（既にあれば nil）
       def add_relation(relation, created)
         role = ROLES.fetch(relation["role"])
+        type = counterpart_type(relation, role)
         counterpart = Artists::RelationBuilder.resolve(
-          name: relation["name"], artist_type: role[:artist_type], anime_id: counterpart_anime_id(relation), user: @user
+          name: relation["name"], artist_type: type, anime_id: counterpart_anime_id(relation), user: @user
         )
         created << counterpart if counterpart.previously_new_record?
 
@@ -137,8 +159,19 @@ module Reviews
         record = ArtistRelation.find_or_initialize_by(from_artist: from, to_artist: to, relation_type: role[:relation_type])
         return nil if record.persisted?
 
+        ensure_counterpart_type!(counterpart, type)
         record.save!
         { "relation_type" => role[:relation_type], "from" => from.name, "to" => to.name }
+      end
+
+      # 同名で種別の違うアーティストは、別人や別の作品のキャラクターかもしれないので結びつけない。
+      # 取り込みは誰でも個人で作るので、まだ調べていない個人は種別が違っていてもよい
+      def ensure_counterpart_type!(counterpart, type)
+        return if counterpart.artist_type == type
+        return if counterpart.person? && counterpart.classified_at.nil?
+
+        registered, expected = [ counterpart.artist_type, type ].map { |t| I18n.t("enums.artist_type.#{t}") }
+        raise CounterpartTypeMismatch, "関係「#{counterpart.name}」は#{expected}と判定されたが、同名の#{registered}が登録されている"
       end
 
       # n8n に渡す判定の材料

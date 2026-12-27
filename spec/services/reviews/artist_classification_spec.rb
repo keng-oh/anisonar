@@ -52,11 +52,150 @@ RSpec.describe Reviews::ArtistClassification do
 
     it "ユニットとメンバーを結べる" do
       outcome = apply(artist_type: "unit", anime_id: nil,
-                      relations: [ { relation_type: "member_of", role: "member", name: "南條愛乃" } ])
+                      relations: [ { relation_type: "member_of", role: "member", name: "南條愛乃", artist_type: "person" } ])
 
       expect(outcome.result).to eq("applied")
       expect(artist.reload).to be_unit
       expect(artist.unit_members.map(&:name)).to eq([ "南條愛乃" ])
+    end
+
+    describe "ユニットのメンバーの種別" do
+      let(:artist) { create(:artist, name: "アクセルハーツ", created_by_user: ai_bot, updated_by_user: ai_bot) }
+
+      def apply_member(force: false, **attrs)
+        apply(force:, artist_type: "unit", anime_id: nil, relations: [ { relation_type: "member_of", role: "member", name: "リア", **attrs } ])
+      end
+
+      def apply_character(**) = apply_member(artist_type: "character", anime_id: anime.id, **)
+
+      it "キャラクターなら、所属アニメの付いたキャラクターとして作り、見直しに積む" do
+        expect(apply_character.result).to eq("applied")
+
+        member = artist.reload.unit_members.sole
+        expect(member).to have_attributes(name: "リア", artist_type: "character", anime:)
+        expect(ReviewTask.pending.where(target: member)).to exist
+      end
+
+      it "個人なら、未登録なら個人として作る" do
+        expect(apply_member(artist_type: "person").result).to eq("applied")
+        expect(artist.reload.unit_members.sole).to have_attributes(name: "リア", artist_type: "person")
+      end
+
+      it "個人なら、同名のキャラクターがいても、調べ終えた同名の個人に結びつく" do
+        create(:artist, name: "リア", artist_type: :character, anime: create(:anime))
+        existing = create(:artist, name: "リア", classified_at: Time.current)
+
+        expect(apply_member(artist_type: "person").result).to eq("applied")
+        expect(artist.reload.unit_members).to eq([ existing ])
+      end
+
+      it "同じシリーズの同名のキャラクターがいれば、それに結びつく" do
+        series = create(:anime_series)
+        anime.update!(anime_series: series)
+        existing = create(:artist, name: "リア", artist_type: :character, anime: create(:anime, anime_series: series))
+
+        expect(apply_character.result).to eq("applied")
+        expect(artist.reload.unit_members).to eq([ existing ])
+      end
+
+      it "別の作品の同名のキャラクターには結びつかず、新しく作る" do
+        other = create(:artist, name: "リア", artist_type: :character, anime: create(:anime))
+
+        expect(apply_character.result).to eq("applied")
+        expect(artist.reload.unit_members.sole).not_to eq(other)
+      end
+
+      it "同名の、種別をまだ調べていない個人には、キャラクターの判定でも結びつく" do
+        existing = create(:artist, name: "リア", classified_at: nil)
+
+        expect(apply_character.result).to eq("applied")
+        expect(artist.reload.unit_members).to eq([ existing ])
+      end
+
+      it "既に結びついているメンバーは、種別の判定が違っても要確認にしない" do
+        existing = create(:artist, name: "リア", artist_type: :character, anime:)
+        artist.update!(artist_type: :unit)
+        ArtistRelation.create!(from_artist: existing, to_artist: artist, relation_type: :member_of)
+
+        expect(apply_member(artist_type: "person").result).to eq("unchanged")
+        expect(artist.reload.unit_members).to eq([ existing ])
+      end
+
+      shared_examples "何も変えずに要確認にする" do |*reasons|
+        it do
+          [ false, true ].each do |force|
+            outcome = nil
+            expect { outcome = member_outcome(force) }.not_to change { [ Artist.count, ArtistRelation.count, ReviewTask.where.not(target: artist).count ] }
+
+            expect(outcome.result).to eq("needs_review")
+            expect(outcome.reason).to include("リア", *reasons)
+            expect(artist.reload).to have_attributes(artist_type: "person", classified_at: nil)
+          end
+        end
+      end
+
+      context "種別が判定に無い" do
+        def member_outcome(force) = apply_member(force:)
+
+        it_behaves_like "何も変えずに要確認にする", "種別"
+      end
+
+      context "種別が個人・キャラクター以外" do
+        def member_outcome(force) = apply_member(force:, artist_type: "unit")
+
+        it_behaves_like "何も変えずに要確認にする", "種別"
+      end
+
+      context "キャラクターなのに所属アニメが無い" do
+        def member_outcome(force) = apply_member(force:, artist_type: "character")
+
+        it_behaves_like "何も変えずに要確認にする", "所属アニメ"
+      end
+
+      context "キャラクターなのに所属アニメが無く、ユニット自身の anime_id だけがある" do
+        def member_outcome(force)
+          apply(force:, artist_type: "unit", anime_id: anime.id,
+                relations: [ { relation_type: "member_of", role: "member", name: "リア", artist_type: "character" } ])
+        end
+
+        it_behaves_like "何も変えずに要確認にする", "所属アニメ"
+      end
+
+      context "キャラクターの所属アニメが候補に無い" do
+        let!(:unrelated) { create(:anime) }
+
+        def member_outcome(force) = apply_member(force:, artist_type: "character", anime_id: unrelated.id)
+
+        it_behaves_like "何も変えずに要確認にする", "所属アニメ"
+      end
+
+      context "個人の判定で、同名のアーティストがキャラクターしかいない" do
+        before { create(:artist, name: "リア", artist_type: :character, anime: create(:anime)) }
+
+        def member_outcome(force) = apply_member(force:, artist_type: "person")
+
+        it_behaves_like "何も変えずに要確認にする", "キャラクター"
+      end
+
+      context "キャラクターの判定で、同名のアーティストが調べ終えた個人しかいない" do
+        before { create(:artist, name: "リア", classified_at: Time.current) }
+
+        def member_outcome(force) = apply_character(force:)
+
+        it_behaves_like "何も変えずに要確認にする", "個人"
+      end
+
+      it "要確認になるとき、先に処理したほかのメンバーも残さない" do
+        create(:artist, name: "リア", classified_at: Time.current)
+        member = { relation_type: "member_of", role: "member", artist_type: "character", anime_id: anime.id }
+
+        outcome = apply(artist_type: "unit", anime_id: nil, relations: [ member.merge(name: "シエロ"), member.merge(name: "リア") ])
+
+        expect(outcome.result).to eq("needs_review")
+        expect(Artist.where(name: "シエロ")).not_to exist
+        expect(ArtistRelation.count).to eq(0)
+        expect(ReviewTask.count).to eq(1)
+      end
     end
 
     it "判定が今と同じなら unchanged で、classified_at は入る" do
