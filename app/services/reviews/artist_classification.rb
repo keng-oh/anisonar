@@ -159,14 +159,14 @@ module Reviews
           }
         end
 
-        # 所属アニメの候補: 曲が紐づくアニメ・シリーズのアニメと、今の所属アニメ
+        # 所属アニメの候補: 曲が紐づくアニメ・シリーズのアニメと、今の所属アニメ。シリーズごとにまとめて並べる
         def candidate_animes
           @candidate_animes ||= begin
             anime_ids = AnimeSong.where(song_id: songs.map(&:id)).distinct.pluck(:anime_id)
             series_ids = SeriesSong.where(song_id: songs.map(&:id)).distinct.pluck(:anime_series_id) +
                          Anime.where(id: anime_ids).where.not(anime_series_id: nil).distinct.pluck(:anime_series_id)
             Anime.where(id: anime_ids + [ @artist.anime_id ].compact).or(Anime.where(anime_series_id: series_ids))
-                 .order(:anime_series_id, :series_order, :season, :id).to_a
+                 .sort_by { |anime| [ anime.anime_series_id || Float::INFINITY, *anime.series_sort_key ] }
           end
         end
 

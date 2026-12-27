@@ -3,7 +3,7 @@ class AnimeSeriesController < ApplicationController
 
   def show
     @series = AnimeSeries.find(params[:id])
-    @animes = @series.animes.order(series_order: :asc, season: :asc, title: :asc)
+    @animes = @series.animes.sort_by(&:series_sort_key)
 
     @anime_songs_by_anime = AnimeSong
       .where(anime_id: @animes.map(&:id))

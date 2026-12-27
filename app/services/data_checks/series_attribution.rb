@@ -69,14 +69,9 @@ module DataChecks
 
       # 人が判断するときに放送前・新シーズンも見えるよう、数えない作品も含めてシリーズの全作品を並べる
       def siblings_text(animes)
-        animes.sort_by { |anime| [ anime.series_order || Float::INFINITY, season_sort_key(anime.season) ] }
+        animes.sort_by(&:series_sort_key)
               .map { |anime| "#{anime.title}（#{Anime.season_label(anime.season) || '時期不明'}）#{anime.anime_songs.size}曲" }
               .join("、")
-      end
-
-      def season_sort_key(season)
-        year, name = season.to_s.split("-", 2)
-        [ year.to_i, Anime::SEASON_NAMES_IN_ORDER.index(name) || -1 ]
       end
   end
 end

@@ -150,6 +150,17 @@ RSpec.describe Reviews::ArtistClassification do
       expect(payload[:candidate_animes].map { |a| a[:id] }).to contain_exactly(anime.id, sibling.id)
       expect(payload[:relations]).to eq([])
     end
+
+    it "所属アニメの候補はシリーズごとにまとめ、その中を時系列で並べる。シリーズの無い作品は最後" do
+      first_series, second_series = create_list(:anime_series, 2)
+      anime.update!(season: "2020-winter")
+      later = create(:anime, anime_series: second_series, season: "2021-winter")
+      autumn = create(:anime, anime_series: first_series, season: "2025-autumn")
+      winter = create(:anime, anime_series: first_series, season: "2025-winter")
+      [ later, autumn ].each { |a| create(:anime_song, anime: a, song: create(:song, artist: artist)) }
+
+      expect(described_class.payload(task)[:candidate_animes].map { |a| a[:id] }).to eq([ winter, autumn, later, anime ].map(&:id))
+    end
   end
 
   describe ".bulk_targets" do

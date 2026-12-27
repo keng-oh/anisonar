@@ -29,6 +29,17 @@ RSpec.describe CrawlRequest, type: :model do
     end
   end
 
+  describe "#target_animes" do
+    it "シリーズの作品を時系列で返す" do
+      series = create(:anime_series)
+      autumn = create(:anime, anime_series: series, season: "2025-autumn")
+      winter = create(:anime, anime_series: series, season: "2025-winter")
+      request = create(:crawl_request, :for_series, anime_series: series)
+
+      expect(request.target_animes).to eq([ winter, autumn ])
+    end
+  end
+
   describe ".search_target" do
     it "アニメの依頼とシリーズの依頼の両方を作品名で探せる" do
       for_anime = create(:crawl_request, anime: create(:anime, title: "星空ロケット"))

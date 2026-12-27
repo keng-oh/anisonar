@@ -4,7 +4,7 @@ module Attributions
     def self.call(anime_series, today: Date.current)
       anime_series.animes
                   .select { |anime| Anime.season_started?(anime.season, today) }
-                  .sort_by { |anime| [ anime.series_order || Float::INFINITY, anime.season.to_s, anime.id ] }
+                  .sort_by(&:series_sort_key)
     end
   end
 end

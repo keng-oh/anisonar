@@ -72,7 +72,7 @@ class CrawlRequest < ApplicationRecord
   def target_animes
     return [ anime ] unless anime_series
 
-    anime_series.animes.sort_by { |a| [ a.series_order || Float::INFINITY, a.season.to_s, a.id ] }
+    anime_series.animes.sort_by(&:series_sort_key)
   end
 
   # スキーム・末尾スラッシュの違いで同じページが複数残ると、その分だけ

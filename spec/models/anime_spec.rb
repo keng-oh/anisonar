@@ -105,4 +105,38 @@ RSpec.describe Anime, type: :model do
       expect(anime.season).to eq("2025-")
     end
   end
+
+  describe "#series_sort_key" do
+    def sorted_titles = Anime.all.to_a.reverse.sort_by(&:series_sort_key).map(&:title)
+
+    it "同じ年は冬・春・夏・秋の順、年をまたぐときは年の順に並ぶ" do
+      %w[2025-autumn 2026-winter 2025-summer 2025-winter 2024-autumn 2025-spring].each { |season| create(:anime, title: season, season:) }
+
+      expect(sorted_titles).to eq(%w[2024-autumn 2025-winter 2025-spring 2025-summer 2025-autumn 2026-winter])
+    end
+
+    it "年だけの作品はその年の最後、時期が未設定の作品は全体の最後に並ぶ" do
+      create(:anime, title: "未設定", season: nil)
+      create(:anime, title: "年だけ", season: "2025-")
+      create(:anime, title: "翌年の冬", season: "2026-winter")
+      create(:anime, title: "秋", season: "2025-autumn")
+
+      expect(sorted_titles).to eq(%w[秋 年だけ 翌年の冬 未設定])
+    end
+
+    it "series_order があれば時期より優先し、無い作品はその後ろに並ぶ" do
+      create(:anime, title: "順番なし", season: "2020-winter")
+      create(:anime, title: "2番", season: "2021-winter", series_order: 2)
+      create(:anime, title: "1番", season: nil, series_order: 1)
+
+      expect(sorted_titles).to eq(%w[1番 2番 順番なし])
+    end
+
+    it "同じ時期の作品は id 順に並ぶ" do
+      create(:anime, title: "B", season: "2025-winter")
+      create(:anime, title: "A", season: "2025-winter")
+
+      expect(sorted_titles).to eq(%w[B A])
+    end
+  end
 end
