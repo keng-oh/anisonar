@@ -26,6 +26,32 @@ RSpec.describe Anime, type: :model do
     end
   end
 
+  describe ".season_started" do
+    let(:today) { Date.new(2026, 5, 1) } # 2026-spring
+
+    it "放送前の作品を除き、今のシーズンまで・nil・年だけの値は残す" do
+      started = [ "2000-winter", "2025-autumn", "2026-winter", "2026-spring", "2026-", nil ].map { |s| create(:anime, season: s) }
+      [ "2026-summer", "2026-autumn", "2027-winter", "2027-" ].each { |s| create(:anime, season: s) }
+
+      expect(described_class.season_started(today)).to match_array(started)
+    end
+
+    it "日付を省くと今日を基準にする" do
+      past = create(:anime, season: "2000-spring")
+      create(:anime, season: "#{Date.current.year + 1}-winter")
+
+      expect(described_class.season_started).to contain_exactly(past)
+    end
+
+    it "ほかのスコープと併用できる" do
+      hit = create(:anime, title: "星空A", season: nil)
+      create(:anime, title: "星空B", season: "2027-spring")
+      create(:anime, title: "海辺", season: "2020-spring")
+
+      expect(described_class.search("星空").season_started(today)).to contain_exactly(hit)
+    end
+  end
+
   describe "クロール依頼のスコープ" do
     let(:series) { create(:anime_series) }
     let!(:in_requested_series) { create(:anime, anime_series: series) }
