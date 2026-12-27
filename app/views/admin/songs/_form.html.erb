@@ -92,7 +92,7 @@
     x-data="{
       query: '',
       results: [],
-      selected: <%= song.anime_songs.includes(:anime).map { |as| { id: as.anime_id, title: as.anime.title, season: season_label(as.anime.season), song_type: as.song_type } }.to_json %>,
+      selected: <%= anime_entries_json(song, @anime_entries) %>,
       debounce: null,
 
       search() {
@@ -167,7 +167,7 @@
     x-data="{
       query: '',
       results: [],
-      selected: <%= song.series_songs.includes(:anime_series).map { |ss| { id: ss.anime_series_id, name: ss.anime_series.name, song_type: ss.song_type } }.to_json %>,
+      selected: <%= series_entries_json(song, @series_entries) %>,
       debounce: null,
 
       search() {
