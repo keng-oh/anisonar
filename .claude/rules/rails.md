@@ -10,8 +10,8 @@ paths:
 ## 配置と命名（既存コードに合わせる）
 
 - 業務ロジック・外部連携は `app/services/<domain>/` に置き、ドメインの module で名前空間を切る
-  - 例: `Songs::ArtistResolver`, `Deduplication::SongMerger`, `Annict::SyncAnimesService`, `Spotify::Client`
-  - クラス名は役割を表す名詞（`Resolver`, `Merger`, `Client` など）。`XxxService` も既存にあるが必須ではない
+  - 例: `Songs::ArtistResolver`, `Artists::JointDecomposer`, `Annict::SyncAnimesService`, `Spotify::Client`
+  - クラス名は役割を表す名詞（`Resolver`, `Decomposer`, `Client` など）。`XxxService` も既存にあるが必須ではない
 - サービスの呼び出し形はクラスメソッド `call` に揃える:
 
   ```ruby
