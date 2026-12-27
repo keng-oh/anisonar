@@ -10,11 +10,11 @@ module Admin
       @years = Anime.where.not(season: [ nil, "" ]).distinct.pluck(Arel.sql("split_part(season, '-', 1)")).compact_blank.sort.reverse
     end
 
-    # チェックしたアニメ、または絞り込んだ結果（上から最大 BULK_ENQUEUE_LIMIT 件）をクロールキューへ追加する
+    # チェックしたアニメ、または絞り込んだ結果（放送前を除き、上から最大 BULK_ENQUEUE_LIMIT 件）をクロールキューへ追加する
     def bulk_enqueue_crawl_requests
       animes =
         if params[:scope] == "filtered"
-          filtered_animes
+          filtered_animes.season_started
         elsif params[:anime_ids].present?
           Anime.where(id: params[:anime_ids])
         else
