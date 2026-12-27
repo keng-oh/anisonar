@@ -155,6 +155,13 @@ RSpec.describe "管理画面の一覧", type: :request do
         end
       end
 
+      it "日付が文字列でない形で届いても無視する" do
+        [ { a: "2026-05-01" }, [ "2026-05-01" ] ].each do |value|
+          expect(filtered(status: "done", crawled_before: value))
+            .to contain_exactly("古い完了", "境界の完了", "新しい完了"), "crawled_before=#{value}"
+        end
+      end
+
       it "指定した日付が入力欄に残る" do
         filtered(status: "done", crawled_before: "2026-05-01")
         form = Nokogiri::HTML(response.body).css("form").find { |f| f["method"] == "get" && f.at_css("[name=status]") }
