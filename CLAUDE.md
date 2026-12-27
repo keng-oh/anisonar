@@ -31,12 +31,12 @@ Wiki と食い違ったらコードと schema を優先する。
 
 ```text
 app/
-  services/<domain>/   # 外部連携・業務ロジック（Annict, AniList, Spotify, Songs, Artists, CrawlRequests, CoverImages, Deduplication, Notifications）
+  services/<domain>/   # 外部連携・業務ロジック（Annict, AniList, Spotify, Songs, Artists, CrawlRequests, CoverImages, Notifications）
   lib/                 # 状態を持たないユーティリティ（NameNormalizer, NameFormatter, JointNameSplitter, UrlDeduplicator）
   jobs/                # Sidekiq ジョブ（XxxJob）
   controllers/admin/   # 管理画面
   controllers/api/     # admin 用 API と n8n 連携 API（api/n8n）
-lib/tasks/             # rake タスク（annict:sync, spotify:*, artists:cleanup_orphans, deduplication:*, cover_images:* ...）
+lib/tasks/             # rake タスク（annict:sync, spotify:*, artists:cleanup_orphans, cover_images:* ...）
 ```
 
 ファイル種別ごとの規約は `.claude/rules/` にあり、該当ファイルを触るときに読み込まれる。
