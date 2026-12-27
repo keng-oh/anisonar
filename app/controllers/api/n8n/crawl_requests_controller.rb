@@ -6,7 +6,7 @@ module Api
         status = params[:status].presence || "pending"
         limit = (params[:limit].presence || 5).to_i.clamp(1, 50)
 
-        crawl_requests = CrawlRequest.includes(:anime, anime_series: :animes).where(status: status).order(:created_at).limit(limit)
+        crawl_requests = CrawlRequest.includes(:anime, anime_series: :animes).where(status: status).order(:updated_at, :id).limit(limit)
 
         # シリーズ依頼では複数シーズンの情報が混在したページを渡すため、
         # n8n(AI)側が楽曲をどのシーズンに帰属させるか判断できるよう animes 一覧を添える

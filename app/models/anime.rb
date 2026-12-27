@@ -84,6 +84,13 @@ class Anime < ApplicationRecord
     SEASON_NAMES_IN_ORDER.index(name).to_i <= (today.month - 1) / 3
   end
 
+  # 放送が today までに始まっている作品。判定は season_started? に任せ、DB にある season のうち放送前のものを除く。
+  # NOT IN だけだと season が nil の作品まで落ちるので、nil は明示的に残す
+  scope :season_started, ->(today = Date.current) {
+    upcoming = Anime.unscoped.distinct.pluck(:season).reject { |season| Anime.season_started?(season, today) }
+    where(arel_table[:season].eq(nil).or(arel_table[:season].not_in(upcoming)))
+  }
+
   # 自身の楽曲、もしくは所属シリーズの共通楽曲があるアニメのみ
   scope :with_songs, -> {
     where(
