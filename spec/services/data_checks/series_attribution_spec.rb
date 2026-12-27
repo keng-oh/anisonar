@@ -29,6 +29,15 @@ RSpec.describe DataChecks::SeriesAttribution do
       expect(findings.first.detail).to include("シリーズに直接紐づいている", "シリーズ「テストシリーズ」", "1期（2024年春）0曲、2期（2025年秋）0曲")
     end
 
+    it "同じシリーズの作品を時系列で並べ、時期が未設定の作品は最後に出す" do
+      first.update!(series_order: nil, season: nil)
+      second.update!(series_order: nil)
+      create_anime(season: "2025-winter", title: "0期")
+      create(:series_song, anime_series: series)
+
+      expect(findings.first.detail).to include("0期（2025年冬）0曲、2期（2025年秋）0曲、1期（時期不明）0曲")
+    end
+
     it "曲が 1 作品にだけ紐づいていれば、その作品の曲が「1 作品に偏っている」で候補に入る" do
       links = create_list(:anime_song, 2, anime: first)
 

@@ -91,6 +91,14 @@ class Anime < ApplicationRecord
     where(arel_table[:season].eq(nil).or(arel_table[:season].not_in(upcoming)))
   }
 
+  # シリーズの中での並び順。series_order を優先し、無ければ放送時期の順、同じ時期なら id 順。
+  # 年だけの作品はその年の最後、時期が未設定の作品は全体の最後に並ぶ。
+  # 読み込み済みの作品を並べる場所があるので、SQL ではなく sort_by で使う
+  def series_sort_key
+    last = Float::INFINITY
+    [ series_order || last, season_year&.to_i || last, SEASON_NAMES_IN_ORDER.index(season_name) || last, id ]
+  end
+
   # 自身の楽曲、もしくは所属シリーズの共通楽曲があるアニメのみ
   scope :with_songs, -> {
     where(
