@@ -32,4 +32,39 @@ RSpec.describe Artists::RelationBuilder do
     artist = described_class.resolve(name: "後藤ひとり", artist_type: "character", anime_id: anime.id, user: user)
     expect(artist.anime).to eq anime
   end
+
+  describe "所属アニメを指定したキャラクター" do
+    let(:anime) { create(:anime) }
+    let(:other_anime) { create(:anime) }
+
+    def resolve(**attrs)
+      described_class.resolve(name: "さくら", artist_type: "character", anime_id: anime.id, user: user, **attrs)
+    end
+
+    it "別のアニメの同名キャラクターは使わず、新しく作る" do
+      other = create(:artist, name: "さくら", artist_type: :character, anime: other_anime)
+      artist = nil
+      expect { artist = resolve }.to change(Artist, :count).by(1)
+      expect(artist).not_to eq other
+      expect(artist).to have_attributes(artist_type: "character", anime: anime)
+    end
+
+    it "同じアニメの同名キャラクターは再利用する（フォームから届く文字列の ID でも）" do
+      create(:artist, name: "さくら", artist_type: :character, anime: other_anime)
+      existing = create(:artist, name: "さくら", artist_type: :character, anime: anime)
+      expect(resolve).to eq existing
+      expect(resolve(anime_id: anime.id.to_s)).to eq existing
+    end
+
+    it "同名の個人がいれば、これまでどおりそれを返す" do
+      create(:artist, name: "さくら", artist_type: :character, anime: other_anime)
+      person = create(:artist, name: "さくら", artist_type: :person)
+      expect { expect(resolve).to eq person }.not_to change(Artist, :count)
+    end
+
+    it "所属アニメの指定が空なら、これまでどおり名前だけで探す" do
+      other = create(:artist, name: "さくら", artist_type: :character, anime: other_anime)
+      expect(resolve(anime_id: "")).to eq other
+    end
+  end
 end
