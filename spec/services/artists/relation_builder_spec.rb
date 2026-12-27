@@ -56,6 +56,21 @@ RSpec.describe Artists::RelationBuilder do
       expect(resolve(anime_id: anime.id.to_s)).to eq existing
     end
 
+    context "同じシリーズの別の作品にいるとき" do
+      let(:series) { create(:anime_series) }
+      let(:anime) { create(:anime, anime_series: series) }
+      let!(:sibling) { create(:artist, name: "さくら", artist_type: :character, anime: create(:anime, anime_series: series)) }
+
+      it "再利用する" do
+        expect { expect(resolve).to eq sibling }.not_to change(Artist, :count)
+      end
+
+      it "指定したアニメにもいれば、そちらを優先する" do
+        exact = create(:artist, name: "さくら", artist_type: :character, anime: anime)
+        expect(resolve).to eq exact
+      end
+    end
+
     it "同名の個人がいれば、これまでどおりそれを返す" do
       create(:artist, name: "さくら", artist_type: :character, anime: other_anime)
       person = create(:artist, name: "さくら", artist_type: :person)
