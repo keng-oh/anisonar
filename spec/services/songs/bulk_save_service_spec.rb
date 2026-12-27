@@ -71,5 +71,6 @@ RSpec.describe Songs::BulkSaveService do
 
     expect(result.saved).to be_empty
     expect(result.failed.size).to eq(1)
+    expect(result.failed.first[:messages]).to include("アーティストを入力してください")
   end
 end
