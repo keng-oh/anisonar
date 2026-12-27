@@ -6,10 +6,10 @@
     <span class="badge badge-outline"><%= @pagy.count %> 件</span>
     <%= button_to "人気の作品から10件追加", bulk_enqueue_crawl_requests_admin_integrations_path(limit: 10, strategy: "popular"),
           method: :post, class: "btn btn-primary btn-sm",
-          form: { data: { turbo_confirm: "未依頼のアニメから、視聴者数の多い順に10件をクロールキューに追加します（シリーズ所属アニメはシリーズ単位でまとめます）。よろしいですか？" } } %>
+          form: { data: { turbo_confirm: "未依頼のアニメから、視聴者数の多い順に10件をクロールキューに追加します（放送前の作品は除きます。シリーズ所属アニメはシリーズ単位でまとめます）。よろしいですか？" } } %>
     <%= button_to "最近の作品から10件追加", bulk_enqueue_crawl_requests_admin_integrations_path(limit: 10, strategy: "recent"),
           method: :post, class: "btn btn-outline btn-sm",
-          form: { data: { turbo_confirm: "去年から今のシーズンまでに放送した未依頼のアニメから、視聴者数の多い順に10件をクロールキューに追加します。よろしいですか？" } } %>
+          form: { data: { turbo_confirm: "去年から今のシーズンまでに放送した未依頼のアニメから、視聴者数の多い順に10件をクロールキューに追加します（視聴者数が#{CrawlRequests::BulkEnqueueService::RECENT_MIN_WATCHERS}人未満の作品は除きます）。よろしいですか？" } } %>
   </div>
 </div>
 
@@ -29,24 +29,58 @@
             { selected: @status },
             class: "select select-bordered" %>
 
+      <label class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-base-content/60 whitespace-nowrap">この日より前にクロール</span>
+        <%= f.date_field :crawled_before, value: @crawled_before, class: "input input-bordered w-auto" %>
+      </label>
+
       <%= f.submit "絞り込み", class: "btn btn-primary" %>
     <% end %>
 
+    <% list_query = { status: @status, q: params[:q].presence, crawled_before: @crawled_before.presence, page: params[:page].presence } %>
+    <% bulk_retry_available = CrawlRequest.includes_finished?(@status) %>
+
     <% if @crawl_requests.any? %>
+      <% if bulk_retry_available %>
+        <%# 絞り込みの条件を引き継いで再実行する（「絞り込み結果を再実行」はチェックを無視して条件だけを使う） %>
+        <%= form_with url: bulk_retry_admin_crawl_requests_path, method: :post, id: "bulk-retry-form" do %>
+          <% list_query.compact.each do |key, value| %>
+            <%= hidden_field_tag key, value %>
+          <% end %>
+          <div class="mb-3 flex flex-wrap items-center gap-2">
+            <button type="submit" name="scope" value="selected" class="btn btn-outline btn-sm">選択した依頼を再実行</button>
+            <button type="submit" name="scope" value="filtered" class="btn btn-outline btn-sm"
+              data-turbo-confirm="絞り込んだ結果のうち完了・失敗の依頼を、視聴者数の多い順に最大<%= Admin::CrawlRequestsController::BULK_RETRY_LIMIT %>件処理待ちに戻します（対象の作品がすべて放送前の依頼は除きます）。戻した分の処理が終わるまで、新しい作品の自動補充は止まります。よろしいですか？">絞り込み結果を再実行（最大<%= Admin::CrawlRequestsController::BULK_RETRY_LIMIT %>件）</button>
+          </div>
+        <% end %>
+      <% end %>
+
       <div class="overflow-x-auto">
         <table class="table table-zebra table-sm">
           <thead>
             <tr>
+              <% if bulk_retry_available %>
+                <th></th>
+              <% end %>
               <th>対象</th>
               <th>ステータス</th>
               <th>エラー</th>
               <th>作成日時</th>
+              <th>最後にクロールした日時</th>
+              <th>視聴者数</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             <% @crawl_requests.each do |cr| %>
               <tr>
+                <% if bulk_retry_available %>
+                  <td>
+                    <% if cr.finished? %>
+                      <input type="checkbox" name="crawl_request_ids[]" value="<%= cr.id %>" form="bulk-retry-form" class="checkbox checkbox-sm" aria-label="<%= cr.target_label %> を選択">
+                    <% end %>
+                  </td>
+                <% end %>
                 <td>
                   <% if cr.anime %>
                     <%= link_to cr.anime.title, edit_admin_anime_path(cr.anime), class: "link link-hover" %>
@@ -57,12 +91,14 @@
                 <td><span class="badge badge-sm"><%= cr.status %></span></td>
                 <td class="text-xs max-w-md whitespace-pre-wrap break-words"><%= cr.error_message %></td>
                 <td class="text-xs"><%= cr.created_at.strftime("%Y-%m-%d %H:%M") %></td>
+                <td class="text-xs"><%= cr.finished? ? cr.updated_at.strftime("%Y-%m-%d %H:%M") : "-" %></td>
+                <td class="text-sm text-right"><%= number_with_delimiter(cr.watchers_count) %></td>
                 <td class="text-right whitespace-nowrap">
-                  <% if cr.failed? %>
-                    <%= button_to "やり直す", retry_admin_crawl_request_path(cr, status: @status, q: params[:q].presence, page: params[:page].presence), method: :post,
+                  <% if cr.finished? %>
+                    <%= button_to "やり直す", retry_admin_crawl_request_path(cr, list_query), method: :post,
                           class: "btn btn-ghost btn-xs", form: { class: "inline-block" } %>
                   <% end %>
-                  <%= button_to "削除", admin_crawl_request_path(cr, status: @status, q: params[:q].presence, page: params[:page].presence), method: :delete,
+                  <%= button_to "削除", admin_crawl_request_path(cr, list_query), method: :delete,
                         class: "btn btn-ghost btn-xs text-error",
                         form: { class: "inline-block", data: { turbo_confirm: "「#{cr.target_label}」のクロール依頼を削除しますか？" } } %>
                 </td>

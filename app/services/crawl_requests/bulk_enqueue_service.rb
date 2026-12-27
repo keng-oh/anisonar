@@ -3,11 +3,13 @@ module CrawlRequests
   #
   # strategy:
   #   :popular 視聴者数の多い順
-  #   :recent  去年から今のシーズンまでに放送したアニメを、視聴者数の多い順（放送前のアニメは主題歌の情報が無いので除く）
+  #   :recent  去年から今のシーズンまでに放送したアニメのうち、視聴者数が RECENT_MIN_WATCHERS 以上のものを、視聴者数の多い順
+  # 放送前のアニメは主題歌の情報が無いので、どちらでも除く
   class BulkEnqueueService
     STRATEGIES = %i[popular recent].freeze
     # シリーズ単位にまとめると件数が減り、依頼済みのものも読み飛ばすため、上限より多めに読む
     CANDIDATE_FACTOR = 20
+    RECENT_MIN_WATCHERS = 100
 
     def self.call(...) = new(...).call
 
@@ -28,7 +30,12 @@ module CrawlRequests
 
       def candidates
         scope = Anime.without_crawl_request
-        scope = scope.where(season: Anime.seasons_until(@today, years: 2)) if @strategy == :recent
+        scope =
+          case @strategy
+          when :popular then scope.season_started(@today)
+          when :recent
+            scope.where(season: Anime.seasons_until(@today, years: 2), watchers_count: RECENT_MIN_WATCHERS..)
+          end
         scope.order(watchers_count: :desc, id: :asc).limit(@limit * CANDIDATE_FACTOR)
       end
   end

@@ -8,9 +8,11 @@ module Admin
 
     def crawl_requests
       @status = params[:status].presence || "pending"
-      crawl_requests = CrawlRequest.includes(:anime, :anime_series).order(:created_at)
-      crawl_requests = crawl_requests.search_target(params[:q]) if params[:q].present?
-      crawl_requests = crawl_requests.where(status: @status) if @status != "all"
+      @crawled_before = params[:crawled_before].to_s
+      crawl_requests = CrawlRequest.filter_by(status: @status, q: params[:q], crawled_before: @crawled_before)
+                                   .includes(:anime, anime_series: :animes)
+      # 完了・失敗以外は updated_at 順。処理待ちでは n8n に渡る順になる
+      crawl_requests = CrawlRequest::FINISHED_STATUSES.include?(@status) ? crawl_requests.by_popularity : crawl_requests.order(:updated_at, :id)
 
       @pagy, @crawl_requests = pagy(:offset, crawl_requests, limit: 20)
     end

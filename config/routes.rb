@@ -74,6 +74,9 @@ Rails.application.routes.draw do
       end
     end
     resources :crawl_requests, only: [ :destroy ] do
+      collection do
+        post :bulk_retry
+      end
       member do
         post :retry
       end
