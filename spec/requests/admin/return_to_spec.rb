@@ -61,16 +61,18 @@ RSpec.describe "編集画面からの戻り先", type: :request do
     let(:list) { "/admin/songs/all?song_type=op&page=3" }
 
     it "更新と削除の後に return_to の一覧へ戻る" do
-      patch admin_song_path(song), params: { song: { title: "新" }, return_to: list }
+      patch admin_song_path(song), params: { song: { title: "新", artist_id: song.artist_id }, return_to: list }
       expect(response).to redirect_to(list)
+      expect(song.reload.title).to eq("新")
 
       delete admin_song_path(song), params: { return_to: list }
       expect(response).to redirect_to(list)
     end
 
     it "外部 URL なら条件なしの一覧へ戻る" do
-      patch admin_song_path(song), params: { song: { title: "新" }, return_to: "https://evil.example/admin/songs/all" }
+      patch admin_song_path(song), params: { song: { title: "新", artist_id: song.artist_id }, return_to: "https://evil.example/admin/songs/all" }
       expect(response).to redirect_to(all_admin_songs_path)
+      expect(song.reload.title).to eq("新")
     end
   end
 
