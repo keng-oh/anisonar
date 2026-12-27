@@ -4,6 +4,9 @@ class CrawlRequest < ApplicationRecord
 
   enum :status, { pending: "pending", crawling: "crawling", done: "done", failed: "failed" }
 
+  # クロールが終わった状態。やり直しの対象になる
+  FINISHED_STATUSES = %w[done failed].freeze
+
   validate :exactly_one_target
 
   # 作品名（アニメのタイトル、またはシリーズ名）に部分一致する依頼
@@ -14,7 +17,7 @@ class CrawlRequest < ApplicationRecord
   }
 
   # クロールが終わった依頼。依頼を更新するのは状態を変える処理だけなので、updated_at が最後にクロールした日時になる
-  scope :finished, -> { where(status: %w[done failed]) }
+  scope :finished, -> { where(status: FINISHED_STATUSES) }
   scope :crawled_before, ->(date) { finished.where(updated_at: ...date.in_time_zone) }
 
   # 対象の作品に、放送が始まっているものが1つ以上ある依頼
@@ -41,9 +44,12 @@ class CrawlRequest < ApplicationRecord
     requests = requests.search_target(q) if q.present?
     requests = requests.where(status: status) if status != "all"
     date = parse_date(crawled_before)
-    requests = requests.crawled_before(date) if date && !%w[pending crawling].include?(status)
+    requests = requests.crawled_before(date) if date && includes_finished?(status)
     requests
   end
+
+  # 画面の状態の絞り込みが、完了・失敗の依頼を含みうるか
+  def self.includes_finished?(status) = status == "all" || FINISHED_STATUSES.include?(status)
 
   # 日付の入力欄が送る "2026-01-31" の形だけを受け付ける
   def self.parse_date(value)
@@ -54,7 +60,7 @@ class CrawlRequest < ApplicationRecord
   private_class_method :parse_date
 
   def finished?
-    done? || failed?
+    FINISHED_STATUSES.include?(status)
   end
 
   def watchers_count

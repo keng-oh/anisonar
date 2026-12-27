@@ -29,16 +29,16 @@
             { selected: @status },
             class: "select select-bordered" %>
 
-      <label class="input input-bordered flex items-center gap-2">
-        <span class="text-xs text-base-content/60 whitespace-nowrap">最後のクロールがこの日より前</span>
-        <%= f.date_field :crawled_before, value: params[:crawled_before].to_s %>
+      <label class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-base-content/60 whitespace-nowrap">この日より前にクロール</span>
+        <%= f.date_field :crawled_before, value: @crawled_before, class: "input input-bordered w-auto" %>
       </label>
 
       <%= f.submit "絞り込み", class: "btn btn-primary" %>
     <% end %>
 
-    <% list_query = { status: @status, q: params[:q].presence, crawled_before: params[:crawled_before].presence, page: params[:page].presence } %>
-    <% bulk_retry_available = !%w[pending crawling].include?(@status) %>
+    <% list_query = { status: @status, q: params[:q].presence, crawled_before: @crawled_before.presence, page: params[:page].presence } %>
+    <% bulk_retry_available = CrawlRequest.includes_finished?(@status) %>
 
     <% if @crawl_requests.any? %>
       <% if bulk_retry_available %>

@@ -5,13 +5,13 @@ module Admin
     # 完了・失敗した依頼を処理待ちに戻し、n8n にやり直させる
     def retry
       @crawl_request = CrawlRequest.find(params[:id])
-      flash =
+      message =
         if CrawlRequests::RetryService.call(requests: [ @crawl_request ]).any?
           { notice: "「#{@crawl_request.target_label}」を処理待ちに戻しました" }
         else
           { alert: "やり直せるのは完了・失敗した依頼だけです" }
         end
-      redirect_to crawl_requests_admin_integrations_path(list_params), flash
+      redirect_to crawl_requests_admin_integrations_path(list_params), message
     end
 
     # チェックした依頼、または絞り込んだ結果（視聴者数の多い順に最大 BULK_RETRY_LIMIT 件）を処理待ちに戻す。
