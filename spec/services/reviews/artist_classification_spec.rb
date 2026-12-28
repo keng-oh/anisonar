@@ -105,13 +105,6 @@ RSpec.describe Reviews::ArtistClassification do
         expect(artist.reload.unit_members.sole).not_to eq(other)
       end
 
-      it "同名の、種別をまだ調べていない個人には、キャラクターの判定でも結びつく" do
-        existing = create(:artist, name: "リア", classified_at: nil)
-
-        expect(apply_character.result).to eq("applied")
-        expect(artist.reload.unit_members).to eq([ existing ])
-      end
-
       it "既に結びついているメンバーは、種別の判定が違っても要確認にしない" do
         existing = create(:artist, name: "リア", artist_type: :character, anime:)
         artist.update!(artist_type: :unit)
@@ -195,6 +188,132 @@ RSpec.describe Reviews::ArtistClassification do
         expect(Artist.where(name: "シエロ")).not_to exist
         expect(ArtistRelation.count).to eq(0)
         expect(ReviewTask.count).to eq(1)
+      end
+    end
+
+    describe "関係の相手が、取り込みのままの個人のとき" do
+      let(:artist) { create(:artist, name: "戸松遥", created_by_user: ai_bot, updated_by_user: ai_bot) }
+      let(:unit_relation) { { relation_type: "member_of", role: "unit", name: "スフィア" } }
+      let(:character_relation) { { relation_type: "voice_of", role: "character", name: "アスナ", anime_id: anime.id } }
+
+      def imported(name, **) = create(:artist, name:, created_by_user: ai_bot, updated_by_user: ai_bot, **)
+      def apply_person(*relations, **) = apply(artist_type: "person", anime_id: nil, relations:, **)
+
+      it "所属ユニットなら、種別をユニットに直して結びつける" do
+        sphere = imported("スフィア")
+
+        outcome = apply_person(unit_relation)
+
+        expect(outcome.result).to eq("applied")
+        expect(artist.reload.units).to eq([ sphere ])
+        expect(sphere.reload).to have_attributes(artist_type: "unit", anime: nil, classified_at: nil, updated_by_user: ai_bot)
+        expect(outcome.applied_changes["artists_retyped"]).to eq([ { "id" => sphere.id, "name" => "スフィア", "artist_type" => %w[person unit] } ])
+        expect(outcome.applied_changes["artists_created"]).to eq([])
+      end
+
+      it "演じた役なら、所属アニメの付いたキャラクターに直して結びつける" do
+        asuna = imported("アスナ")
+
+        outcome = apply_person(character_relation)
+
+        expect(outcome.result).to eq("applied")
+        expect(outcome.applied_changes["artists_retyped"]).to eq([ { "id" => asuna.id, "name" => "アスナ", "artist_type" => %w[person character] } ])
+        expect(artist.reload.voiced_characters).to eq([ asuna ])
+        expect(asuna.reload).to have_attributes(artist_type: "character", anime:, classified_at: nil)
+      end
+
+      it "キャラクターのメンバーなら、所属アニメの付いたキャラクターに直して結びつける" do
+        ria = imported("リア")
+
+        outcome = apply(artist_type: "unit", anime_id: nil,
+                        relations: [ { relation_type: "member_of", role: "member", name: "リア", artist_type: "character", anime_id: anime.id } ])
+
+        expect(outcome.result).to eq("applied")
+        expect(artist.reload.unit_members).to eq([ ria ])
+        expect(ria.reload).to have_attributes(artist_type: "character", anime:, classified_at: nil)
+      end
+
+      it "人が「この内容で適用」で直した相手も、その後の相手自身の見直しは自動で適用される" do
+        sphere = imported("スフィア")
+        proposal = proposal(artist_type: "person", anime_id: nil, relations: [ unit_relation ])
+
+        expect(described_class.apply(task, proposal, user: create(:user, :admin), force: true).result).to eq("applied")
+        expect(sphere.reload).to be_unit
+
+        own_review = proposal(artist_type: "unit", anime_id: nil, relations: [])
+        expect(described_class.apply(create(:review_task, target: sphere), own_review, user: ai_bot).result).to eq("unchanged")
+        expect(sphere.reload.classified_at).to be_present
+      end
+
+      it "連名のメンバーとしての関係だけなら、取り込みのままとみなす" do
+        sphere = imported("スフィア")
+        ArtistRelation.create!(from_artist: sphere, to_artist: create(:artist, artist_type: :joint), relation_type: :credited_in)
+
+        expect(apply_person(unit_relation).result).to eq("applied")
+        expect(sphere.reload).to be_unit
+      end
+
+      it "種別の合う同名のアーティストがいれば、それを使い、個人のほうは変えない" do
+        person = imported("スフィア")
+        unit = create(:artist, name: "スフィア", artist_type: :unit)
+
+        outcome = apply_person(unit_relation)
+
+        expect(artist.reload.units).to eq([ unit ])
+        expect(person.reload).to be_person
+        expect(outcome.applied_changes["artists_retyped"]).to eq([])
+      end
+
+      it "要確認になるとき、先に直した相手の種別も元に戻す" do
+        editor = create(:user, :admin)
+        asuna = create(:artist, name: "アスナ", updated_by_user: ai_bot)
+        create(:artist, name: "スフィア", updated_by_user: editor)
+
+        expect(apply_person(character_relation, unit_relation).result).to eq("needs_review")
+        expect(asuna.reload).to have_attributes(artist_type: "person", anime: nil, updated_by_user: ai_bot)
+        expect(ArtistRelation.count).to eq(0)
+      end
+
+      it "見直す対象と同じ名前の相手を、自分自身に結びつけない" do
+        expect(apply_person(unit_relation.merge(name: "戸松遥")).result).to eq("needs_review")
+        expect(artist.reload).to be_person
+      end
+
+      {
+        "調べ終えた個人" => ->(sphere) { sphere.update!(classified_at: Time.current) },
+        "人が最後に編集した個人" => ->(sphere) { sphere.update!(updated_by_user: create(:user, :admin)) },
+        "キャラクターを演じている個人" => ->(sphere) {
+          ArtistRelation.create!(from_artist: sphere, to_artist: create(:artist, artist_type: :character, anime: create(:anime)), relation_type: :voice_of)
+        },
+        "ほかのユニットのメンバーの個人" => ->(sphere) {
+          ArtistRelation.create!(from_artist: sphere, to_artist: create(:artist, artist_type: :unit), relation_type: :member_of)
+        }
+      }.each do |label, prepare|
+        it "相手が#{label}なら、何も変えずに要確認にする" do
+          sphere = imported("スフィア")
+          instance_exec(sphere, &prepare)
+
+          [ false, true ].each do |force|
+            outcome = nil
+            expect { outcome = apply_person(unit_relation, force:) }.not_to change(ArtistRelation, :count)
+
+            expect(outcome.result).to eq("needs_review")
+            expect(outcome.reason).to include("スフィア", "個人")
+            expect(sphere.reload).to be_person
+            expect(artist.reload.classified_at).to be_nil
+          end
+        end
+      end
+
+      it "ほかのユニットのメンバーの個人を、別の作品のキャラクターのメンバーとして結びつけない" do
+        anna = imported("アンナ")
+        ArtistRelation.create!(from_artist: anna, to_artist: create(:artist, artist_type: :unit), relation_type: :member_of)
+
+        outcome = apply(artist_type: "unit", anime_id: nil,
+                        relations: [ { relation_type: "member_of", role: "member", name: "アンナ", artist_type: "character", anime_id: anime.id } ])
+
+        expect(outcome.result).to eq("needs_review")
+        expect(anna.reload).to be_person
       end
     end
 
