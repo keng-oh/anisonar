@@ -14,6 +14,25 @@ RSpec.describe ReviewEnqueueJob do
     expect(ReviewTask.where(trigger: "scheduled").map(&:target)).to eq([ old ])
   end
 
+  it "要確認のアーティストは積まず、その分の枠を未調査のアーティストに回す" do
+    stub_const("ReviewEnqueueJob::LIMIT", 1)
+    create(:review_task, target: create(:artist, created_at: 3.days.ago), status: :done, result: :needs_review)
+    unreviewed = create(:artist, created_at: 2.days.ago)
+
+    described_class.perform_now
+
+    expect(ReviewTask.where(trigger: "scheduled").map(&:target)).to eq([ unreviewed ])
+  end
+
+  it "失敗したタスクだけのアーティストは積む" do
+    failed = create(:artist, created_at: 2.days.ago)
+    create(:review_task, target: failed, status: :failed)
+
+    described_class.perform_now
+
+    expect(ReviewTask.where(trigger: "scheduled").map(&:target)).to eq([ failed ])
+  end
+
   it "上限まで、作成の古い順に積む" do
     stub_const("ReviewEnqueueJob::LIMIT", 1)
     newer = create(:artist, created_at: 2.days.ago)

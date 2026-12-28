@@ -17,4 +17,37 @@ RSpec.describe ReviewTask, type: :model do
     expect(described_class.active).to contain_exactly(pending_task, processing_task)
     expect(described_class.needs_review).to contain_exactly(review)
   end
+
+  describe ".needs_review" do
+    let(:artist) { create(:artist) }
+    let!(:old) { create(:review_task, target: artist, status: :done, result: :needs_review) }
+
+    it "同じ対象では最新の 1 件だけになる" do
+      latest = create(:review_task, target: artist, status: :done, result: :needs_review)
+
+      expect(described_class.needs_review).to contain_exactly(latest)
+    end
+
+    %i[applied unchanged dismissed].each do |result|
+      it "あとの見直しが #{result} なら外れる" do
+        create(:review_task, target: artist, status: :done, result:)
+
+        expect(described_class.needs_review).to be_empty
+      end
+    end
+
+    %i[pending processing failed].each do |status|
+      it "あとの見直しが #{status} のうちは残る" do
+        create(:review_task, target: artist, status:)
+
+        expect(described_class.needs_review).to contain_exactly(old)
+      end
+    end
+
+    it "別の対象の見直しには影響されない" do
+      create(:review_task, status: :done, result: :applied)
+
+      expect(described_class.needs_review).to contain_exactly(old)
+    end
+  end
 end

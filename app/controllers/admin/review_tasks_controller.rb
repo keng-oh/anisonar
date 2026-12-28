@@ -7,7 +7,8 @@ module Admin
 
       @kind = Reviews::Registry.find(params[:kind].to_s)
       @result = ReviewTask.results.key?(params[:result].to_s) ? params[:result] : "needs_review"
-      tasks = ReviewTask.where(result: @result).includes(:target).order(decided_at: :desc, id: :desc)
+      tasks = @result == "needs_review" ? ReviewTask.needs_review : ReviewTask.where(result: @result)
+      tasks = tasks.includes(:target).order(decided_at: :desc, id: :desc)
       tasks = tasks.where(kind: @kind::KEY) if @kind
       @pagy, @tasks = pagy(:offset, tasks, limit: 50)
       @proposal_animes = proposal_animes(@tasks)

@@ -11,5 +11,15 @@ class ReviewTask < ApplicationRecord
   validates :kind, presence: true
 
   scope :active, -> { where(status: %w[pending processing]) }
-  scope :needs_review, -> { where(result: "needs_review") }
+  # 人の確認を待っているもの。同じ対象をあとで見直していれば、その結果のほうが正しいので、古い要確認は含めない
+  scope :needs_review, -> {
+    where(result: "needs_review").where(<<~SQL.squish)
+      NOT EXISTS (
+        SELECT 1 FROM review_tasks newer
+        WHERE newer.kind = review_tasks.kind
+          AND newer.target_type = review_tasks.target_type AND newer.target_id = review_tasks.target_id
+          AND newer.status = 'done' AND newer.id > review_tasks.id
+      )
+    SQL
+  }
 end
