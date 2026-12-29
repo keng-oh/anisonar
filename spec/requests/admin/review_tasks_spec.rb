@@ -30,6 +30,21 @@ RSpec.describe "Admin::ReviewTasks", type: :request do
                                        "https://ja.wikipedia.org/wiki/x", edit_admin_artist_path(artist))
     end
 
+    it "要確認の一覧と件数には、同じアーティストの最新の 1 件だけが出る" do
+      latest = create(:review_task, target: artist, status: :done, result: :needs_review, decided_at: Time.current)
+      resolved = create(:artist)
+      old = create(:review_task, target: resolved, status: :done, result: :needs_review, decided_at: Time.current)
+      create(:review_task, target: resolved, status: :done, result: :applied, decided_at: Time.current)
+
+      get admin_review_tasks_path
+
+      page = response.parsed_body
+      expect(page.css("a").select { |a| a.text == "開く" }.map { |a| a["href"] }).to eq([ admin_review_task_path(latest) ])
+      expect(page.at_css("a[href='#{admin_review_tasks_path(kind: "artist_classification", result: "needs_review")}']").text).to eq("1")
+      expect(page.at_css(".badge-warning").text).to eq("1")
+      expect([ task, old ].map { |t| t.reload.result }).to all(eq("needs_review"))
+    end
+
     it "結果で絞り込める" do
       get admin_review_tasks_path(result: "applied")
 
@@ -48,6 +63,7 @@ RSpec.describe "Admin::ReviewTasks", type: :request do
         create(:artist)
         create(:review_task, target: create(:artist))
 
+        # artist は要確認のタスクがあるが、人が選んで積むので含める
         expect { post admin_review_tasks_path(kind: "artist_classification") }.to change(ReviewTask, :count).by(2)
         expect(flash[:notice]).to include("2 件")
       end
