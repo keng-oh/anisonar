@@ -28,8 +28,8 @@ module Songs
 
         raise ActiveRecord::Rollback unless @song.save
 
-        reconcile_anime_songs
-        reconcile_series_songs
+        reconcile(@song.anime_songs, :anime_id, @anime_entries)
+        reconcile(@song.series_songs, :anime_series_id, @series_entries)
       end
 
       @song
@@ -37,42 +37,21 @@ module Songs
 
     private
 
-      def reconcile_anime_songs
-        return if @anime_entries.nil?
+      # links: 曲の紐づけの関連、key: 紐づけ先の外部キー
+      def reconcile(links, key, entries)
+        return if entries.nil?
 
-        desired = @anime_entries
-          .reject { |e| e[:anime_id].blank? }
-          .index_by { |e| e[:anime_id].to_i }
-        existing = @song.anime_songs.index_by(&:anime_id)
-
-        (existing.keys - desired.keys).each { |id| existing[id].destroy } unless @additive
-
-        desired.each do |anime_id, entry|
-          type = entry[:song_type].presence || "op"
-          if (record = existing[anime_id])
-            record.update!(song_type: type) unless @additive || record.song_type == type
-          else
-            @song.anime_songs.create!(anime_id: anime_id, song_type: type)
-          end
-        end
-      end
-
-      def reconcile_series_songs
-        return if @series_entries.nil?
-
-        desired = @series_entries
-          .reject { |e| e[:anime_series_id].blank? }
-          .index_by { |e| e[:anime_series_id].to_i }
-        existing = @song.series_songs.index_by(&:anime_series_id)
+        desired  = entries.reject { |e| e[key].blank? }.index_by { |e| e[key].to_i }
+        existing = links.index_by(&key)
 
         (existing.keys - desired.keys).each { |id| existing[id].destroy } unless @additive
 
-        desired.each do |series_id, entry|
+        desired.each do |id, entry|
           type = entry[:song_type].presence || "op"
-          if (record = existing[series_id])
+          if (record = existing[id])
             record.update!(song_type: type) unless @additive || record.song_type == type
           else
-            @song.series_songs.create!(anime_series_id: series_id, song_type: type)
+            links.create!(key => id, song_type: type)
           end
         end
       end
