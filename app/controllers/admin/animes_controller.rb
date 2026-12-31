@@ -1,6 +1,8 @@
 module Admin
   class AnimesController < BaseController
     BULK_ENQUEUE_LIMIT = 50
+    # アルバムの ID か、https://open.spotify.com/album/<ID>（/intl-ja/ やクエリが付いたものも）
+    SPOTIFY_ALBUM = %r{\A(?:https://open\.spotify\.com/(?:intl-[a-z-]+/)?album/)?(?<id>[A-Za-z0-9]{22})/?(?:[?#]\S*)?\z}
 
     def index
       animes = sorted(filtered_animes.includes(:anime_series, :anime_songs))
@@ -27,6 +29,7 @@ module Admin
 
     def edit
       @anime = Anime.find(params[:id])
+      prepare_album_import
     end
 
     def update
@@ -34,6 +37,7 @@ module Admin
       if @anime.update(anime_params)
         redirect_to return_to_list_path(admin_animes_path), notice: "更新しました"
       else
+        prepare_album_import
         render :edit, status: :unprocessable_entity
       end
     end
@@ -50,6 +54,19 @@ module Admin
       end
     end
 
+    def album_import
+      anime = Anime.find(params[:id])
+      input = params.expect(album_import: [ :spotify_album, :song_type, :target ])
+      spotify_album_id = SPOTIFY_ALBUM.match(input[:spotify_album].to_s.strip)&.[](:id)
+
+      if (error = album_import_error(anime, input, spotify_album_id))
+        return redirect_to edit_admin_anime_path(anime, return_to: params[:return_to].presence, album_import: input), alert: error
+      end
+
+      AlbumImportJob.perform_later(spotify_album_id, anime.id, input[:target] == "series", input[:song_type], current_user.id)
+      redirect_to edit_admin_anime_path(anime, return_to: params[:return_to].presence), notice: "取り込みを開始しました"
+    end
+
     def bulk_cover_image_resolve
       limit = (params[:limit].presence || 20).to_i.clamp(1, 100)
       count = CoverImages::BulkEnqueuer.call(limit: limit)
@@ -60,6 +77,20 @@ module Admin
 
       def anime_params
         params.expect(anime: [ :title, :title_en, :media_type, :status, :season_year, :season_name, :cover_image_url ])
+      end
+
+      def album_import_error(anime, input, spotify_album_id)
+        return "Spotify のアルバムの URL か ID を入力してください" unless spotify_album_id
+        return "種別を選んでください" unless AnimeSong.song_types.key?(input[:song_type])
+        return "帰属先を選んでください" unless %w[anime series].include?(input[:target])
+
+        "シリーズの無い作品なので、シリーズ共通では取り込めません" if input[:target] == "series" && anime.anime_series_id.nil?
+      end
+
+      # 「残りを取り込む」と、入力エラーの後は、フォームの値が params で渡る
+      def prepare_album_import
+        @registered_albums = Albums::RegisteredAlbums.call(anime: @anime)
+        @album_import_values = params.permit(album_import: [ :spotify_album, :song_type, :target ])[:album_import] || {}
       end
 
       CRAWL_FILTERS = {

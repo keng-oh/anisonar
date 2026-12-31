@@ -1,0 +1,58 @@
+<%# locals: (anime:, albums:, values:) %>
+<div id="album-import" class="card bg-base-100 shadow max-w-xl mt-6">
+  <div class="card-body">
+    <h2 class="card-title text-xl">Spotify アルバムを取り込む</h2>
+    <p class="text-sm text-base-content/70">アルバムの全曲を登録します。すでにある曲はそのまま使い、書き換えません。</p>
+
+    <%= form_with url: album_import_admin_anime_path(anime), scope: :album_import, class: "flex flex-col gap-4" do |f| %>
+      <div class="form-control">
+        <%= f.label :spotify_album, "アルバムの URL か ID", class: "label" %>
+        <%= f.text_field :spotify_album, value: values[:spotify_album], required: true,
+              placeholder: "https://open.spotify.com/album/...", class: "input input-bordered" %>
+      </div>
+
+      <div class="form-control">
+        <%= f.label :song_type, "種別", class: "label" %>
+        <%= f.select :song_type, enum_options(:song_type, AnimeSong.song_types.keys),
+              { selected: values[:song_type] || "soundtrack" }, class: "select select-bordered" %>
+      </div>
+
+      <div class="form-control">
+        <%= f.label :target, "帰属先", class: "label" %>
+        <% targets = [ [ "この作品", "anime" ] ] %>
+        <% targets << [ "シリーズ共通（#{anime.anime_series.name}）", "series" ] if anime.anime_series %>
+        <%= f.select :target, targets, { selected: values[:target] || "anime" }, class: "select select-bordered" %>
+      </div>
+
+      <%= hidden_field_tag :return_to, params[:return_to], id: nil if params[:return_to].present? %>
+
+      <div class="card-actions justify-end">
+        <%= f.submit "取り込む", class: "btn btn-primary" %>
+      </div>
+    <% end %>
+
+    <% if albums.any? %>
+      <h3 class="font-bold mt-4">この作品の曲が入っているアルバム</h3>
+      <p class="text-sm text-base-content/70">ほかのアルバムに紐づいた曲は数えません</p>
+      <ul class="flex flex-col gap-3">
+        <% albums.each do |entry| %>
+          <li class="flex items-center gap-3">
+            <% if entry.album.image_url.present? %>
+              <%= image_tag entry.album.image_url, alt: "", class: "w-12 h-12 rounded object-cover" %>
+            <% end %>
+            <div class="flex-1 min-w-0">
+              <p class="truncate"><%= entry.album.name %></p>
+              <p class="text-sm text-base-content/70"><%= entry.songs_count %> 曲登録済み</p>
+            </div>
+            <%= link_to "残りを取り込む",
+                  edit_admin_anime_path(anime,
+                    return_to: params[:return_to].presence,
+                    album_import: { spotify_album: entry.album.spotify_album_id, song_type: entry.song_type, target: entry.target },
+                    anchor: "album-import"),
+                  class: "btn btn-outline btn-sm" %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</div>

@@ -39,6 +39,7 @@ Rails.application.routes.draw do
       end
       member do
         post :enqueue_crawl_request
+        post :album_import
       end
     end
     resources :songs, only: [ :new, :create, :edit, :update, :destroy ] do

@@ -1,5 +1,7 @@
 class SpotifyTrackResolveJob < ApplicationJob
   queue_as :default
+  # アルバムの取り込み（1 つのトランザクション）の中で積まれることがあり、コミットの前に動くと曲のリンクが見えない
+  self.enqueue_after_transaction_commit = true
 
   # 見つからなかった曲を次に照合するまでの間隔（回数ごと。最後の値を以降も使う）。
   # 後から配信が始まる曲や、アーティストの Spotify ID が後から埋まる曲を拾い直すため
@@ -7,7 +9,8 @@ class SpotifyTrackResolveJob < ApplicationJob
 
   def perform(song_id)
     song = Song.find_by(id: song_id)
-    return unless song
+    # 積んでから動くまでにリンクが付いていれば、別のトラックに変えない
+    return if song.nil? || song.spotify_link
 
     decompose_joint(song.artist)
     link = Spotify::TrackResolver.call(song: song.reload)
