@@ -3,18 +3,14 @@ module DataChecks
   class SummaryNotifier
     TITLE = "Anisonar データの点検"
 
-    def self.call(run, ntfy: Notifications::Channels::Ntfy.new, discord: Notifications::Channels::Discord.new)
-      new(run).deliver(ntfy:, discord:)
-    end
+    def self.call(run) = new(run).deliver
 
     def initialize(run)
       @run = run
     end
 
-    def deliver(ntfy:, discord:)
-      body = message
-      ntfy.notify(body, title: TITLE, priority: "default")
-      discord.notify(body, title: TITLE)
+    def deliver
+      Notifications::Broadcaster.notify(message, title: TITLE, priority: "default")
     end
 
     def message
