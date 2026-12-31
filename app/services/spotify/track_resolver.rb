@@ -83,7 +83,8 @@ module Spotify
 
       # 「キャラ（声優）」名義の曲が、声優本人の名義で配信されているもの
       def voice_match
-        voice_candidates.each do |voice|
+        artist = @song.artist
+        Artists::CreditNames.voice_candidates(artist.name, voice_actors: artist.voice_actors).each do |voice|
           key = NameNormalizer.credit_key(voice[:name])
           track = search(voice[:name]).find do |t|
             t["artists"].any? do |a|
@@ -124,20 +125,6 @@ module Spotify
 
       def own_artist?(track)
         track["artists"].any? { |a| own_keys.include?(NameNormalizer.credit_key(a["name"])) }
-      end
-
-      # voice_of で設定された声優。無ければ名前のかっこの中（複数人は除く）
-      def voice_candidates
-        related = ArtistRelation.voice_of.where(to_artist: @song.artist).includes(:from_artist).map(&:from_artist)
-        return related.map { |v| { name: v.name, id: v.spotify_artist_id } } if related.any?
-
-        name = @song.artist.name
-        return [] unless Artists::JointMemberCandidates::CHARACTER_NAME.match?(name)
-
-        inner = name[/[(（]([^()（）]+)[)）]\z/, 1].to_s.strip
-        return [] if inner.blank? || JointNameSplitter.call(inner).any?
-
-        [ { name: inner, id: nil } ]
       end
 
       # 曲のシリーズ名 → 曲のアニメのタイトル → そのシリーズ名 → キャラクターのアニメのタイトル → そのシリーズ名
