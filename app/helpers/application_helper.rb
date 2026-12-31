@@ -3,6 +3,16 @@ module ApplicationHelper
     Anime.season_label(season)
   end
 
+  # enum の値の表示名（ja.yml の enums）
+  def enum_label(name, value)
+    t("enums.#{name}.#{value}")
+  end
+
+  # select に渡す [ 表示名, 値 ] の配列
+  def enum_options(name, values)
+    values.map { |value| [ enum_label(name, value), value ] }
+  end
+
   def sidebar_link_class(active)
     [ "gap-2.5", (active ? "active font-medium" : nil) ].compact.join(" ")
   end

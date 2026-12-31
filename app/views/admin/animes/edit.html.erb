@@ -30,7 +30,7 @@
       <div class="form-control">
         <%= f.label :media_type, "メディア種別", class: "label" %>
         <%= f.select :media_type,
-          Anime.media_types.keys.map { |k| [k.upcase, k] },
+          enum_options(:anime_media_type, Anime.media_types.keys),
           {}, class: "select select-bordered" %>
       </div>
 
@@ -48,7 +48,7 @@
       <div class="form-control">
         <%= f.label :status, "ステータス", class: "label" %>
         <%= f.select :status,
-          [["放送中", "airing"], ["放送終了", "finished"]],
+          enum_options(:anime_status, Anime.statuses.keys),
           {}, class: "select select-bordered" %>
       </div>
 

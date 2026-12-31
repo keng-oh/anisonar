@@ -23,9 +23,8 @@ class Song < ApplicationRecord
 
   # 紐づいたアニメのタイトル、紐づいたシリーズの名前、そのシリーズに属するアニメのタイトルのどれかに部分一致する曲
   scope :by_anime_title, ->(q) {
-    pattern = "%#{sanitize_sql_like(q)}%"
-    animes = Anime.where("title ILIKE :q OR title_en ILIKE :q", q: pattern)
-    series_ids = AnimeSeries.where("name ILIKE :q", q: pattern)
+    animes = Anime.search(q)
+    series_ids = AnimeSeries.search(q)
                             .or(AnimeSeries.where(id: animes.select(:anime_series_id)))
                             .select(:id)
 

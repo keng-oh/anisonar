@@ -3,10 +3,7 @@ module Api
     class ArtistsController < BaseController
       def index
         artists = Artist.order(:name)
-        if params[:q].present?
-          q = "%#{Artist.sanitize_sql_like(params[:q])}%"
-          artists = artists.where("name ILIKE :q OR name_kana ILIKE :q", q:)
-        end
+        artists = artists.search(params[:q]) if params[:q].present?
         render json: artists.limit(20).map { |a|
           { id: a.id, label: "#{a.name}（#{a.artist_type}）" }
         }

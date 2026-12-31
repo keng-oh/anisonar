@@ -10,14 +10,4 @@ class User < ApplicationRecord
   def self.ai_bot
     find_by!(email: AI_USER_EMAIL)
   end
-
-  def admin?
-    role == "admin"
-  end
-
-  ROLE_LABELS = { "general" => "一般", "admin" => "管理者", "ai" => "AI" }.freeze
-
-  def role_label
-    ROLE_LABELS.fetch(role, role)
-  end
 end

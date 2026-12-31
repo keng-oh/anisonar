@@ -79,6 +79,11 @@ RSpec.describe Song, type: :model do
       expect(described_class.by_anime_title("魔法の旅")).to contain_exactly(by_series_name)
     end
 
+    it "紐づいたシリーズの英語名で出る" do
+      series.update!(name_en: "Magical Journey")
+      expect(described_class.by_anime_title("magical")).to contain_exactly(by_series_name)
+    end
+
     it "紐づいたシリーズに属するアニメのタイトルで出る" do
       expect(described_class.by_anime_title("海辺")).to contain_exactly(by_series_member)
     end

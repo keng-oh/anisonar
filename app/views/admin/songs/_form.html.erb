@@ -123,12 +123,7 @@
           <span class="badge badge-primary gap-1 py-2 h-auto">
             <span x-text="anime.title + (anime.season ? '（' + anime.season + '）' : '')"></span>
             <select x-model="anime.song_type" class="select select-xs border-0 bg-transparent text-primary-content min-h-0 h-auto py-0 focus:outline-none">
-              <option value="op">OP</option>
-              <option value="ed">ED</option>
-              <option value="insert">挿入歌</option>
-              <option value="image">イメージ</option>
-              <option value="soundtrack">サントラ</option>
-              <option value="other">その他</option>
+              <%= options_for_select(enum_options(:song_type, AnimeSong.song_types.keys)) %>
             </select>
             <button type="button" @click="remove(anime.id)" class="btn btn-ghost btn-xs p-0 min-h-0 h-auto leading-none">✕</button>
           </span>
@@ -201,12 +196,7 @@
           <span class="badge badge-secondary gap-1 py-2 h-auto">
             <span x-text="series.name"></span>
             <select x-model="series.song_type" class="select select-xs border-0 bg-transparent text-secondary-content min-h-0 h-auto py-0 focus:outline-none">
-              <option value="op">OP</option>
-              <option value="ed">ED</option>
-              <option value="insert">挿入歌</option>
-              <option value="image">イメージ</option>
-              <option value="soundtrack">サントラ</option>
-              <option value="other">その他</option>
+              <%= options_for_select(enum_options(:song_type, AnimeSong.song_types.keys)) %>
             </select>
             <button type="button" @click="remove(series.id)" class="btn btn-ghost btn-xs p-0 min-h-0 h-auto leading-none">✕</button>
           </span>
