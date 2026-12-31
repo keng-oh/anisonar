@@ -11,7 +11,7 @@
 <% end %>
 <% content_for :full_bleed, true %>
 
-<div class="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-6xl flex-col py-10 sm:py-14">
+<div class="mx-auto flex min-h-[calc(100vh-4.5rem)] max-w-6xl flex-col py-10 sm:py-14">
   <h1 class="mb-5 px-6 text-center text-sm tracking-[0.3em] text-base-content/50">アニメの主題歌</h1>
 
   <%# 年を切り替えると棚（この frame）だけを入れ替え、URL も /?year=... に変える。作品ページなど他のリンクはページごと移る %>
@@ -93,7 +93,6 @@
   </turbo-frame>
 
   <p class="mt-auto flex items-center justify-center gap-1.5 px-6 pt-12 text-[11px] text-base-content/30">
-    <%= render "home/spotify_icon", css_class: "h-3 w-3" %>
-    ジャケット画像と楽曲へのリンクは Spotify のものです
+    <%= render "shared/spotify_credit" %>
   </p>
 </div>

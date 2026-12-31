@@ -1,0 +1,23 @@
+<% visible, rest = section.rows.first(AnimesHelper::VISIBLE_SONGS), section.rows.drop(AnimesHelper::VISIBLE_SONGS) %>
+<section class="pb-7">
+  <h2 class="mb-1 text-lg font-bold"><%= song_type_heading(section.song_type) %></h2>
+  <ul>
+    <% visible.each do |row| %>
+      <%= render "animes/song_row", song: row.song, badges: song_row_badges(row) %>
+    <% end %>
+  </ul>
+  <% if rest.any? %>
+    <details class="group">
+      <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm text-primary [&::-webkit-details-marker]:hidden">
+        <span class="group-open:hidden">残り <%= rest.size %> 曲を表示</span>
+        <span class="hidden group-open:inline">残りを閉じる</span>
+        <svg class="group-open:rotate-180" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <ul>
+        <% rest.each do |row| %>
+          <%= render "animes/song_row", song: row.song, badges: song_row_badges(row) %>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</section>

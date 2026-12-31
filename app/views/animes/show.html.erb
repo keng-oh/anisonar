@@ -2,55 +2,49 @@
 <% page_meta title: "#{@anime.title} | Anisonar",
              description: "『#{@anime.title}』#{"（#{season}）" if season}の OP・ED・挿入歌などの楽曲一覧。",
              image: @anime.cover_image_url %>
+<% songs_count = @sections.sum { |section| section.rows.size } %>
+<% back_label, back_path = @anime.anime_series ? [ @anime.anime_series.name, anime_series_path(@anime.anime_series) ] : [ "作品を探す", animes_path ] %>
 
-<div class="mb-4">
-  <% if @anime.anime_series.present? %>
-    <%= link_to "← #{@anime.anime_series.name}", anime_series_path(@anime.anime_series), class: "btn btn-ghost btn-sm" %>
-  <% else %>
-    <%= link_to "← 一覧に戻る", animes_path, class: "btn btn-ghost btn-sm" %>
-  <% end %>
-</div>
-
-<div class="flex flex-col md:flex-row gap-6 mb-8">
-  <div class="w-full md:w-48 shrink-0">
-    <% if @anime.cover_image_url.present? %>
-      <img src="<%= @anime.cover_image_url %>" alt="<%= @anime.title %>" class="w-full rounded-xl shadow">
-    <% else %>
-      <div class="w-full aspect-[3/4] bg-base-300 rounded-xl flex items-center justify-center text-6xl">🎌</div>
-    <% end %>
-  </div>
-
-  <div class="flex-1">
-    <% if @anime.anime_series.present? %>
-      <p class="text-sm text-base-content/60 mb-1"><%= @anime.anime_series.name %></p>
-    <% end %>
-    <h1 class="text-3xl font-bold mb-1"><%= @anime.title %></h1>
-    <% if @anime.title_en.present? %>
-      <p class="text-base-content/60 mb-3"><%= @anime.title_en %></p>
-    <% end %>
-    <div class="flex flex-wrap gap-2">
-      <span class="badge badge-outline"><%= @anime.media_type.upcase %></span>
-      <% if @anime.season.present? %>
-        <span class="badge badge-outline"><%= season_label(@anime.season) %></span>
-      <% end %>
-      <span class="badge <%= @anime.airing? ? 'badge-success' : 'badge-ghost' %>">
-        <%= @anime.airing? ? "放送中" : "放送終了" %>
-      </span>
+<% if @anime.cover_image_url.present? %>
+  <%# どんな画像でも、上に重ねた背景色で文字とのコントラストを 4.5:1 以上に保つ（真っ白・真っ黒の画像で計算） %>
+  <% content_for :backdrop do %>
+    <div class="absolute inset-x-0 top-0 h-75 overflow-hidden md:left-auto md:h-110 md:w-3/5" aria-hidden="true" data-backdrop>
+      <img src="<%= @anime.cover_image_url %>" alt="" class="h-full w-full object-cover opacity-60">
+      <div class="absolute inset-0 bg-linear-to-b from-base-200/35 via-base-200/45 to-base-200"></div>
+      <div class="absolute inset-0 hidden bg-linear-to-r from-base-200 to-transparent md:block"></div>
     </div>
-  </div>
+  <% end %>
+<% end %>
+
+<%= link_to back_path, class: "inline-flex min-h-11 items-center gap-1 text-sm hover:underline" do %>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+  <%= back_label %>
+<% end %>
+
+<div class="pt-8 pb-5 md:pt-16 md:pb-8">
+  <h1 class="text-3xl leading-tight font-bold tracking-tight md:text-5xl"><%= @anime.title %></h1>
+  <p class="mt-1.5 text-sm md:text-base"><%= [ @anime.media_type.upcase, season, ("#{songs_count}曲" if songs_count.positive?) ].compact.join("・") %></p>
 </div>
 
-<h2 class="text-xl font-bold mb-4">楽曲一覧</h2>
-
-<% if @anime_songs.any? %>
-  <div class="flex flex-col gap-3">
-    <% @anime_songs.each do |as| %>
-      <%= render "song_row", anime_song: as, song: as.song %>
-    <% end %>
+<% if @sections.any? %>
+  <div class="grid grid-cols-1 items-start gap-x-14 md:grid-cols-2">
+    <%= render partial: "animes/song_section", collection: @sections, as: :section %>
   </div>
+  <p class="flex items-center gap-1.5 text-xs text-base-content/70"><%= render "shared/spotify_credit" %></p>
 <% else %>
-  <div class="text-center py-12 text-base-content/60">
-    <p class="text-4xl mb-3">🎵</p>
-    <p>楽曲情報はまだ登録されていません</p>
-  </div>
+  <p class="py-12 text-center text-base-content/70">楽曲情報はまだ登録されていません</p>
+<% end %>
+
+<% if @next_anime %>
+  <%= link_to anime_path(@next_anime), class: "mt-8 flex items-center gap-3.5 rounded-xl bg-base-100 p-3 hover:bg-base-300", data: { next_anime: true } do %>
+    <span class="block h-16 w-12 shrink-0 overflow-hidden rounded-md bg-base-300">
+      <% if @next_anime.cover_image_url.present? %>
+        <img src="<%= @next_anime.cover_image_url %>" alt="" loading="lazy" class="h-full w-full object-cover">
+      <% end %>
+    </span>
+    <span class="min-w-0">
+      <span class="block text-xs text-base-content/70">次の作品</span>
+      <span class="block font-semibold"><%= @next_anime.title %></span>
+    </span>
+  <% end %>
 <% end %>
