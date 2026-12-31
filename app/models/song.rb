@@ -42,6 +42,8 @@ class Song < ApplicationRecord
     SQL
     order(Arel.sql("#{popularity} DESC NULLS LAST"), created_at: :desc)
   }
+  # 管理者が登録した曲（手での登録とアルバムの取り込み）。帰属先も曲名も人が決めたものなので、点検には出さない
+  scope :registered_by_admin, -> { where(created_by_user_id: User.admin.select(:id)) }
   scope :spotify_unlinked, -> { where.not(id: PlatformLink.spotify.select(:song_id)) }
   scope :spotify_untried, -> { spotify_unlinked.where.not(id: PlatformLinkAttempt.spotify.select(:song_id)) }
   scope :spotify_not_found, -> { spotify_unlinked.where(id: PlatformLinkAttempt.spotify.select(:song_id)) }

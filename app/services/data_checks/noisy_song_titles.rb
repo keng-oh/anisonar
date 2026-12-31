@@ -9,7 +9,7 @@ module DataChecks
     def self.call = new.call
 
     def call
-      Song.order(:id).filter_map do |song|
+      Song.where.not(id: Song.registered_by_admin).order(:id).filter_map do |song|
         match = PATTERN.match(song.title)
         Finding.new(record: song, label: song.title, detail: "含まれる文字列: #{match[0]}") if match
       end
