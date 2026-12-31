@@ -41,6 +41,21 @@ RSpec.describe "Admin::Artists", type: :request do
     end
   end
 
+  describe "更新の入力エラー" do
+    it "例外にならず、編集画面に戻ってエラー・所属アニメの候補・見直しの結果が出る" do
+      artist = create(:artist, artist_type: :person)
+      create(:anime_song, song: create(:song, artist:), anime: create(:anime, title: "候補のアニメ"))
+      create(:review_task, target: artist, status: :done, result: :needs_review, reason: "確度が high でない（low）",
+                           proposal: { "artist_type" => "unit" }, decided_at: Time.current)
+
+      patch admin_artist_path(artist), params: { artist: { name: "" } }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("アーティスト名を入力してください", "候補のアニメ</option>", "確度が high でない（low）")
+      expect(artist.reload.name).to be_present
+    end
+  end
+
   describe "見直し" do
     it "classified=unclassified で未調査だけ" do
       create(:artist, name: "未調査さん")

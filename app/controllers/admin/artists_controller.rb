@@ -34,8 +34,7 @@ module Admin
         voiced_character_relations: :to_artist, voice_actor_relations: :from_artist,
         unit_relations: :to_artist, unit_member_relations: :from_artist
       ).find(params[:id])
-      @review_task = @artist.review_tasks.order(created_at: :desc, id: :desc).first
-      @animes = Anime.where(id: AnimeSong.where(song_id: @artist.songs.select(:id)).select(:anime_id)).order(:title)
+      load_edit_context
     end
 
     def update
@@ -45,6 +44,7 @@ module Admin
       if @artist.update(artist_params.merge(updated_by_user: current_user))
         redirect_to return_to_list_path(admin_artists_path), notice: "「#{@artist.name}」を更新しました"
       else
+        load_edit_context
         render :edit, status: :unprocessable_entity
       end
     end
@@ -73,6 +73,12 @@ module Admin
     end
 
     private
+
+      # 編集画面がアーティスト本人のほかに使うもの。更新に失敗して編集画面に戻すときにも要る
+      def load_edit_context
+        @review_task = @artist.review_tasks.order(created_at: :desc, id: :desc).first
+        @animes = Anime.where(id: AnimeSong.where(song_id: @artist.songs.select(:id)).select(:anime_id)).order(:title)
+      end
 
       def artist_params
         params.expect(artist: [ :name, :name_kana, :artist_type, :anime_id, :image_url ])
