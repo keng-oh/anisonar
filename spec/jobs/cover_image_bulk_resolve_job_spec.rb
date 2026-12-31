@@ -61,9 +61,9 @@ RSpec.describe CoverImageBulkResolveJob do
     expect(enqueued_anime_ids).to be_empty
   end
 
-  it "合う作品が無かったものは、30 日より後にもう一度試す" do
+  it "合う作品が無かったものは、30 日たったらもう一度試す" do
     tried = anime(100)
-    try_days_ago(tried, 31)
+    try_days_ago(tried, 30)
 
     expect(enqueued_anime_ids).to eq([ tried.id ])
   end
@@ -73,6 +73,7 @@ RSpec.describe CoverImageBulkResolveJob do
     stub_anilist(results: [ anilist_media(id: 11, title: "進撃の巨人 The Final Season Part 2", year: 2022) ])
     CoverImageResolveJob.perform_now(target.id)
 
+    expect(target.reload.cover_image_url).to be_blank
     expect(enqueued_anime_ids).to be_empty
   end
 
