@@ -4,9 +4,8 @@ class SitemapsController < ApplicationController
   before_action { expires_in 1.hour, public: true }
 
   def index
-    @content_updated_at = Sitemap::Entries.content_updated_at
     @sitemaps = KINDS.flat_map do |kind|
-      (1..Sitemap::Entries.page_count(kind)).map { |page| [ sitemap_url(kind: kind, page: page), @content_updated_at ] }
+      (1..Sitemap::Entries.page_count(kind)).map { |page| [ sitemap_url(kind: kind, page: page), Sitemap::Entries.lastmod(kind, page: page) ] }
     end
   end
 

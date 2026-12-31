@@ -98,6 +98,63 @@ RSpec.describe "sitemap", type: :request do
     end
   end
 
+  describe "lastmod" do
+    let(:later) { 1.day.from_now.change(usec: 0) }
+    let(:album) { Album.create!(spotify_album_id: "album1", name: "アルバム") }
+    let(:song) { create(:song, album: album) }
+    let!(:platform_link) { create(:platform_link, song: song) }
+
+    # loc の末尾（"animes/1" など）=> lastmod
+    def lastmods(path)
+      get path
+      Nokogiri::XML(response.body).xpath("//s:url | //s:sitemap", NS).to_h do |node|
+        [ node.at_xpath("s:loc", NS).text.delete_prefix("http://www.example.com/"), Time.zone.parse(node.at_xpath("s:lastmod", NS).text) ]
+      end
+    end
+
+    { "曲" => -> { song }, "アーティスト" => -> { song.artist }, "アルバム" => -> { album }, "配信リンク" => -> { platform_link } }.each do |name, record|
+      it "#{name}の更新を、その曲が載っている作品・シリーズと固定ページだけに反映する" do
+        in_series = create(:anime_song, song: song, anime: create(:anime, anime_series: create(:anime_series))).anime
+        shared = create(:series_song, song: song).anime_series
+        other = create(:anime_song, anime: create(:anime, anime_series: create(:anime_series))).anime
+        instance_exec(&record).update_columns(updated_at: later)
+
+        animes = lastmods("/sitemaps/animes/1.xml")
+        series = lastmods("/sitemaps/anime_series/1.xml")
+
+        expect(animes["animes/#{in_series.id}"]).to eq(later)
+        expect(animes["animes/#{other.id}"]).to be < later
+        expect(series["anime_series/#{in_series.anime_series_id}"]).to eq(later)
+        expect(series["anime_series/#{shared.id}"]).to eq(later)
+        expect(series["anime_series/#{other.anime_series_id}"]).to be < later
+        expect(lastmods("/sitemaps/pages/1.xml").values).to all(eq(later))
+      end
+    end
+
+    it "sitemap index の lastmod は、それぞれの子 sitemap の中の最大値になる" do
+      stub_const("Sitemap::Entries::PER_PAGE", 1)
+      first, second = create_list(:anime_song, 2).map(&:anime)
+      create(:series_song)
+      first.update_columns(updated_at: later)
+      second.update_columns(updated_at: later + 1.hour)
+
+      index = lastmods("/sitemap.xml")
+
+      expect(index["sitemaps/animes/1.xml"]).to eq(later)
+      expect(index["sitemaps/animes/2.xml"]).to eq(later + 1.hour)
+      expect(index.keys).to include("sitemaps/pages/1.xml", "sitemaps/anime_series/1.xml")
+      index.each { |path, lastmod| expect(lastmod).to eq(lastmods("/#{path}").values.max) }
+    end
+
+    it "曲が無くても sitemap index と固定ページを出す" do
+      PlatformLink.delete_all
+      Song.delete_all
+
+      expect(lastmods("/sitemap.xml").keys).to eq([ "sitemaps/pages/1.xml" ])
+      expect(lastmods("/sitemaps/pages/1.xml")).to be_present
+    end
+  end
+
   it "未知の種類は 404" do
     get "/sitemaps/songs/1.xml"
 
