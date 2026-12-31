@@ -42,6 +42,7 @@ class Anime < ApplicationRecord
 
   scope :by_season, ->(season) { where(season:) }
   scope :search, ->(q) { where("title ILIKE :q OR title_en ILIKE :q", q: "%#{sanitize_sql_like(q)}%") }
+  scope :by_popularity, -> { order(watchers_count: :desc) }
   scope :by_year, ->(year) { where("animes.season LIKE ?", "#{year.to_i}-%") }
   scope :by_season_name, ->(name) { where("animes.season LIKE ?", "%-#{sanitize_sql_like(name.to_s)}") }
 
