@@ -85,6 +85,20 @@ RSpec.describe DataChecks::SeriesAttribution do
       expect(findings.map(&:record)).to eq([ review ])
     end
 
+    it "同じ作品のほかの曲が付け替わって偏りが無くなっても、要確認の曲は紐づけを直すまで残す" do
+      review, other = create_list(:anime_song, 2, anime: first)
+      create(:anime_song, anime: second)
+      request = create(:attribution_request, anime_series: series, status: :done)
+      create(:attribution_decision, attribution_request: request, song: review.song, from_anime: first, result: :needs_review)
+      create(:attribution_decision, attribution_request: request, song: other.song, from_anime: first, result: :kept)
+
+      expect(findings.map(&:record)).to eq([ review ])
+      expect(findings.first.detail).to include("付け替え先を判断できなかった", "今の紐づけ先: 1期")
+
+      review.update!(anime: second)
+      expect(findings).to be_empty
+    end
+
     it "season が nil の作品も数える" do
       second.update!(season: nil)
       link = create(:series_song, anime_series: series)
