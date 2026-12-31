@@ -1,4 +1,4 @@
-<%# 曲の 1 行（li）。badges はアーティスト名の横に出す短い文字の配列 %>
+<%# 曲の 1 行（li）。badges はアーティスト名の横に出す短い文字の配列。song_type を渡すと、曲名の前に種別を出す %>
 <li class="flex items-center gap-3 py-2">
   <div class="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-base-300">
     <% if song.album_image_url.present? %>
@@ -6,7 +6,12 @@
     <% end %>
   </div>
   <div class="min-w-0 flex-1">
-    <p class="line-clamp-2 font-semibold wrap-anywhere"><%= song.title %></p>
+    <p class="line-clamp-2 font-semibold wrap-anywhere">
+      <% if local_assigns[:song_type] %>
+        <span class="mr-1 inline-block min-w-8 rounded px-1.5 text-center text-xs leading-5 font-bold <%= song_type_mark_class(song_type) %>"><%= song_type_label(song_type) %></span>
+      <% end %>
+      <%= song.title %>
+    </p>
     <div class="flex flex-wrap items-center gap-x-2 text-sm text-base-content/70">
       <span class="max-w-full truncate"><%= song.artist.name %></span>
       <% local_assigns.fetch(:badges, []).each do |badge| %>
