@@ -5,10 +5,11 @@ module DataChecks
   class SeriesAttribution
     KEY = "series_attribution"
     LABEL = "帰属の誤りの疑い"
-    DESCRIPTION = "放送済みの作品が 2 つ以上あるシリーズで、曲がシリーズに直接紐づいているか、1 つの作品にだけ紐づいている"
+    DESCRIPTION = "放送済みの作品が 2 つ以上あるシリーズで、曲がシリーズに直接紐づいているか、1 つの作品にだけ紐づいている。付け替えで要確認になった曲も、直すまで残る"
 
     REASON_SERIES = "シリーズに直接紐づいている"
     REASON_SKEWED = "1 作品に偏っている"
+    REASON_NEEDS_REVIEW = "付け替え先を判断できなかった"
 
     def self.call(today: Date.current) = new(today:).call
 
@@ -26,6 +27,7 @@ module DataChecks
       series_by_id = AnimeSeries.where(id: crawled_at.keys).includes(series_songs: { song: :artist }).index_by(&:id)
       # LLM が付け替えた曲・今のままと判断した曲は、聞き直さないので候補から外す（要確認の曲は人が直すまで残す）
       @settled = AttributionDecision.where(result: %w[moved kept]).pluck(:anime_series_id, :song_id).to_set
+      @needs_review = AttributionDecision.where(result: "needs_review").pluck(:anime_series_id, :song_id, :from_anime_id).to_set
 
       crawled_at.keys.sort.flat_map do |series_id|
         series = series_by_id[series_id]
@@ -52,6 +54,12 @@ module DataChecks
           anime = with_songs.first
           findings += anime.anime_songs.sort_by(&:id).reject { |link| settled?(series, link) }
                            .map { |link| build(link, REASON_SKEWED, anime.title, siblings) }
+        else
+          # 1 曲でも付け替わると偏りが無くなり、同じ作品に残った要確認の曲が一覧から消えてしまうので、ここで拾う
+          findings += animes.sort_by(&:series_sort_key).flat_map do |anime|
+            anime.anime_songs.sort_by(&:id).select { |link| @needs_review.include?([ series.id, link.song_id, anime.id ]) }
+                 .map { |link| build(link, REASON_NEEDS_REVIEW, anime.title, siblings) }
+          end
         end
         findings
       end
