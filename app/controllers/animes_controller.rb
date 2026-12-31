@@ -13,8 +13,16 @@ class AnimesController < ApplicationController
 
   def show
     @anime = Anime.find(params[:id])
-    @anime_songs = @anime.anime_songs
-      .includes(song: [ :artist, :platform_links ])
-      .order(:song_type)
+    @sections = Animes::SongSections.call(anime: @anime)
+    @next_anime = next_in_series
   end
+
+  private
+
+    def next_in_series
+      return unless @anime.anime_series
+
+      animes = @anime.anime_series.animes.sort_by(&:series_sort_key)
+      animes[animes.index(@anime) + 1]
+    end
 end

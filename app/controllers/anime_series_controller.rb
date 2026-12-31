@@ -7,12 +7,12 @@ class AnimeSeriesController < ApplicationController
 
     @anime_songs_by_anime = AnimeSong
       .where(anime_id: @animes.map(&:id))
-      .includes(:anime, song: [ :artist, :platform_links ])
+      .includes(:anime, song: [ :artist, :album, :platform_links ])
       .order(:song_type)
       .group_by(&:anime_id)
 
     @series_songs = @series.series_songs
-      .includes(song: [ :artist, :platform_links ])
+      .includes(song: [ :artist, :album, :platform_links ])
       .order(:song_type)
   end
 end

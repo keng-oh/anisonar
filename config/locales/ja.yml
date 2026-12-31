@@ -127,6 +127,10 @@ ja:
       image: イメージソング
       soundtrack: サウンドトラック
       other: その他
+    # アニメのページの見出し。無い種別は song_type を使う
+    song_type_heading:
+      op: オープニング
+      ed: エンディング
     artist_type:
       person: 個人
       unit: グループ

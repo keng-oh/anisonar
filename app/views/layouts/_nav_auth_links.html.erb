@@ -1,10 +1,9 @@
-<% btn_extra = mobile ? "justify-start w-full" : "" %>
 <% if user_signed_in? %>
-  <%= link_to "マイページ", mypage_path, class: "btn btn-ghost btn-sm #{btn_extra}" %>
+  <%= link_to "マイページ", mypage_path, class: "link link-hover" %>
   <% if current_user.admin? %>
-    <%= link_to "管理画面", admin_root_path, class: "btn btn-ghost btn-sm #{btn_extra}" %>
+    <%= link_to "管理画面", admin_root_path, class: "link link-hover" %>
   <% end %>
-  <%= button_to "ログアウト", destroy_user_session_path, method: :delete, class: "btn btn-ghost btn-sm #{btn_extra}" %>
+  <%= button_to "ログアウト", destroy_user_session_path, method: :delete, class: "link link-hover" %>
 <% else %>
-  <%= link_to "ログイン", new_user_session_path, class: "btn btn-outline btn-primary btn-sm #{btn_extra}" %>
+  <%= link_to "ログイン", new_user_session_path, class: "link link-hover" %>
 <% end %>
