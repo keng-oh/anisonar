@@ -17,6 +17,47 @@ RSpec.describe Spotify::Client do
     expect(client.search_track("曲")).to eq [ { "id" => "t1" } ]
   end
 
+  describe "アルバムの取得" do
+    let(:album_url) { "https://api.spotify.com/v1/albums/al1" }
+    let(:tracks_url) { "#{album_url}/tracks" }
+    let(:json) { { "Content-Type" => "application/json" } }
+
+    it "get_album は market=JP で取得し、応答の本文をそのまま返す" do
+      body = {
+        "id" => "al1", "name" => "サウンドトラック", "images" => [ { "url" => "https://example.com/a.jpg" } ], "release_date" => "2024-01-01",
+        "tracks" => { "items" => [ { "id" => "t1", "name" => "曲", "artists" => [ { "id" => "a1", "name" => "歌手" } ] } ], "next" => nil }
+      }
+      request = stub_request(:get, album_url)
+        .with(query: { "market" => "JP" }, headers: { "Authorization" => "Bearer token" })
+        .to_return(status: 200, body: body.to_json, headers: json)
+
+      expect(client.get_album("al1")).to eq body
+      expect(request).to have_been_requested.once
+    end
+
+    it "album_tracks は market=JP・limit=50 と指定の offset で取得し、items と next を返す" do
+      body = { "items" => [ { "id" => "t51" } ], "next" => "#{tracks_url}?offset=100&limit=50" }
+      request = stub_request(:get, tracks_url)
+        .with(query: { "market" => "JP", "limit" => "50", "offset" => "50" }, headers: { "Authorization" => "Bearer token" })
+        .to_return(status: 200, body: body.to_json, headers: json)
+
+      expect(client.album_tracks("al1", offset: 50)).to eq body
+      expect(request).to have_been_requested.once
+    end
+
+    it "get_album が失敗の応答なら Error にする" do
+      stub_request(:get, album_url).with(query: hash_including({})).to_return(status: 404, body: { error: "not found" }.to_json, headers: json)
+
+      expect { client.get_album("al1") }.to raise_error(described_class::Error, /404/)
+    end
+
+    it "album_tracks が失敗の応答なら Error にする" do
+      stub_request(:get, tracks_url).with(query: hash_including({})).to_return(status: 503)
+
+      expect { client.album_tracks("al1", offset: 50) }.to raise_error(described_class::Error, /503/)
+    end
+  end
+
   context "429（レート制限）が返った場合" do
     # Retry-After を待つと Sidekiq のスレッドが止まり、楽曲の取り込みが進まなくなった（本番で発生）
     it "Retry-After が長ければ待たずに Error にし、解けるまでの時刻を記録する" do
