@@ -1,0 +1,22 @@
+<%
+  series, anime = work_card.series, work_card.anime
+  period = series ? broadcast_years(work_card.animes) : season_label(anime.season).presence
+  counts = [ ("#{work_card.animes.size}作品" if series), ("#{work_card.songs_count}曲" if work_card.songs_count.positive?) ].compact.join("・")
+%>
+<li class="min-w-0">
+  <%= link_to series ? anime_series_path(series) : anime_path(anime), class: "group flex flex-col gap-2" do %>
+    <span class="flex aspect-3/4 items-end overflow-hidden rounded-xl bg-base-300">
+      <% if work_card.cover_image_url %>
+        <img src="<%= work_card.cover_image_url %>" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
+      <% else %>
+        <span class="line-clamp-4 p-2.5 text-sm font-bold wrap-anywhere" aria-hidden="true"><%= work_card.title %></span>
+      <% end %>
+    </span>
+    <span>
+      <span class="line-clamp-3 leading-snug font-semibold wrap-anywhere group-hover:underline"><%= work_card.title %></span>
+      <% [ period, counts.presence ].compact.each do |line| %>
+        <span class="mt-0.5 block text-sm text-base-content/70"><%= line %></span>
+      <% end %>
+    </span>
+  <% end %>
+</li>

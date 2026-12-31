@@ -1,6 +1,8 @@
 class AnimeSeriesController < ApplicationController
   self.analytics_tracked = true
 
+  include WorksSearchMemory
+
   def show
     @series = AnimeSeries.find(params[:id])
     @animes = @series.animes.sort_by(&:series_sort_key)

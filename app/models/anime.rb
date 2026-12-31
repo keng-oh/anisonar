@@ -95,9 +95,25 @@ class Anime < ApplicationRecord
   # 年だけの作品はその年の最後、時期が未設定の作品は全体の最後に並ぶ。
   # 読み込み済みの作品を並べる場所があるので、SQL ではなく sort_by で使う
   def series_sort_key
-    last = Float::INFINITY
-    [ series_order || last, season_year&.to_i || last, SEASON_NAMES_IN_ORDER.index(season_name) || last, id ]
+    [ series_order || Float::INFINITY, *Anime.season_sort_key(season), id ]
   end
+
+  # season を時系列に並べるためのキー。年だけならその年の最後、未設定なら全体の最後
+  def self.season_sort_key(season)
+    year, name = season.to_s.split("-", 2)
+    [ year.presence&.to_i || Float::INFINITY, SEASON_NAMES_IN_ORDER.index(name) || Float::INFINITY ]
+  end
+
+  # 登録されている放送時期。新しい順
+  def self.seasons_newest_first
+    distinct.pluck(:season).compact_blank.sort_by { |season| season_sort_key(season) }.reverse
+  end
+
+  # 放送時期の新しい順。文字列のままだと同じ年が季節の名前の辞書順になる。年だけの作品はその年の先頭、未設定は最後
+  scope :newest_season_first, -> {
+    order(Arel.sql("NULLIF(split_part(animes.season, '-', 1), '') DESC NULLS LAST, " \
+                   "array_position(ARRAY['#{SEASON_NAMES_IN_ORDER.join("','")}'], split_part(animes.season, '-', 2)) DESC NULLS FIRST"))
+  }
 
   # 自身の楽曲、もしくは所属シリーズの共通楽曲があるアニメのみ
   scope :with_songs, -> {

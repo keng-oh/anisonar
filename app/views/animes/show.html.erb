@@ -3,7 +3,6 @@
              description: "『#{@anime.title}』#{"（#{season}）" if season}の OP・ED・挿入歌などの楽曲一覧。",
              image: @anime.cover_image_url %>
 <% songs_count = @sections.sum { |section| section.rows.size } %>
-<% back_label, back_path = @anime.anime_series ? [ @anime.anime_series.name, anime_series_path(@anime.anime_series) ] : [ "作品を探す", animes_path ] %>
 
 <% if @anime.cover_image_url.present? %>
   <%# どんな画像でも、上に重ねた背景色で文字とのコントラストを 4.5:1 以上に保つ（真っ白・真っ黒の画像で計算） %>
@@ -16,10 +15,14 @@
   <% end %>
 <% end %>
 
-<%= link_to back_path, class: "inline-flex min-h-11 items-center gap-1 text-sm hover:underline" do %>
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-  <%= back_label %>
-<% end %>
+<div class="flex flex-wrap gap-x-5">
+  <% if @anime.anime_series.nil? || works_search_conditions.any? %>
+    <%= render "shared/search_back_link" %>
+  <% end %>
+  <% if @anime.anime_series %>
+    <%= render "shared/back_link", path: anime_series_path(@anime.anime_series), label: @anime.anime_series.name %>
+  <% end %>
+</div>
 
 <div class="pt-8 pb-5 md:pt-16 md:pb-8">
   <h1 class="text-3xl leading-tight font-bold tracking-tight md:text-5xl"><%= @anime.title %></h1>
