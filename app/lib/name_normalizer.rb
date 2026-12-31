@@ -19,6 +19,9 @@ module NameNormalizer
     call(str).gsub(/cv[.:：]?/, "")
   end
 
+  # artists.normalized_name から credit_key を求める PostgreSQL の式（上と同じ規則。正規化済みなので「：」は無い）
+  SQL_CREDIT_KEY = "regexp_replace(artists.normalized_name, 'cv[.:]?', '', 'g')"
+
   # 作品名の比較キー。記号を全部落とす（「〈物語〉シリーズ」と「物語シリーズ」が同じになる）。
   def self.title_key(str)
     call(str).gsub(/[^\p{L}\p{N}]/, "")

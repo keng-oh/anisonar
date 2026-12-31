@@ -7,7 +7,7 @@ module Albums
     Result = Data.define(:album, :created_count, :existing_count, :failures)
     Failure = Data.define(:title, :reason)
 
-    # 1 トラックを保存できなかった。そのトラックだけを巻き戻し、残りの取り込みは続ける
+    # 曲を保存できなかった。そのトラックだけを巻き戻し、残りの取り込みは続ける
     class TrackError < StandardError; end
 
     # 取り込みを 1 本ずつにするための advisory lock のキー（値に意味は無い。ほかと重ならなければよい）
@@ -76,7 +76,7 @@ module Albums
         rescue ActiveRecord::TransactionRollbackError
           # デッドロックなどでは外側のトランザクションも使えなくなるので、ジョブの再試行に任せる
           raise
-        rescue TrackError, ActiveRecord::ActiveRecordError => e
+        rescue TrackError, ArtistResolver::Unresolvable, ActiveRecord::ActiveRecordError => e
           failures << Failure.new(title: assignment.track["name"], reason: e.message)
           false
         end
@@ -92,10 +92,15 @@ module Albums
         elsif !assignment.same_series
           add_entry(song)
         elsif assignment.matched_by == :artist
-          # 名前で見つけたアーティストに Spotify の ID を補い、未分解の連名なら確定する
-          @resolver.resolve!(assignment.track["artists"])
+          complete_artist(assignment.track["artists"])
         end
         link(song, assignment.track)
+      end
+
+      # 名前で見つけたアーティストに Spotify の ID を補い、未分解の連名なら確定する。
+      # 前のトラックが同名の別人の ID を補っていると見つからなくなるが、曲はもう決まっているので新しくは作らない
+      def complete_artist(track_artists)
+        @resolver.resolve!(track_artists) if @resolver.find(track_artists)
       end
 
       def create_song(track)
@@ -121,7 +126,9 @@ module Albums
         song
       end
 
+      # 取り込みの間に照合ジョブがリンクを付けていることがあるので、読み直してから確かめる
       def link(song, track)
+        song.lock!
         if song.spotify_link.nil?
           Spotify::TrackLinker.call(song:, track_id: track["id"], album_attributes: (album_attributes if song.album_id.nil?))
         elsif song.album_id.nil?

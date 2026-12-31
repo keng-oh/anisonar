@@ -3,14 +3,18 @@ module Albums
   # 取り込み 1 回につき 1 つ作り、使い回す。
   #
   # トラックの保存に失敗すると、そこで作ったアーティストは巻き戻される。巻き戻ったものを次のトラックで使わないよう、
-  # レコードは持ち越さず、そのつど DB から探す（持ち越すのは、取り込みの前からある連名の ID と名前だけ）
+  # レコードは持ち越さず、そのつど DB から探す（持ち越すのは、最初に読み込んだ連名の候補の ID と名前だけ）
   class ArtistResolver
+    # 連名を確定できなかった
+    class Unresolvable < StandardError; end
+
     # トラックのアーティスト 1 人と、それに当たる既存のアーティスト（無ければ nil）
     Member = Data.define(:track_artist, :artist) do
       def spotify_id = track_artist["id"]
       def name = track_artist["name"]
       def credit_keys = [ name, artist&.name ].compact.map { |n| NameNormalizer.credit_key(n) }
     end
+
     JointCandidate = Data.define(:id, :name, :credit_key)
 
     # @param user [User] 作ったアーティストの created_by_user にする
@@ -53,13 +57,12 @@ module Albums
       def find_by_name(name)
         artists = Artist.where(spotify_artist_id: nil).where.not(artist_type: :joint).where.not(id: characters_in_other_works).order(:id)
         artists.find_by(normalized_name: NameNormalizer.call(name)) ||
-          # NameNormalizer.credit_key と同じ規則（normalized_name は NFKC 済みなので「：」は無い）
-          artists.find_by("regexp_replace(normalized_name, 'cv[.:]?', '', 'g') = :key", key: NameNormalizer.credit_key(name))
+          artists.find_by("#{NameNormalizer::SQL_CREDIT_KEY} = :key", key: NameNormalizer.credit_key(name))
       end
 
       def characters_in_other_works
-        series_id = @anime.anime_series_id
-        Artist.character.where.not(anime_id: series_id ? Anime.where(anime_series_id: series_id).select(:id) : @anime.id)
+        @same_series_anime_ids ||= @anime.same_series_anime_ids
+        Artist.character.where.not(anime_id: @same_series_anime_ids)
       end
 
       # 「アクア」と「アクア（雨宮天）」のような、表記の違う同じキャラクター
@@ -117,7 +120,7 @@ module Albums
       def decompose!(joint, members)
         artist_ids = members.map { |m| { artist_id: resolve_member!(m).id } }
         result = Artists::JointDecomposer.call(artist: joint, members: artist_ids, user: @user)
-        raise ImportService::TrackError, "連名「#{joint.name}」を作れません: #{result.errors.to_sentence}" unless result.success?
+        raise Unresolvable, "連名「#{joint.name}」を作れません: #{result.errors.to_sentence}" unless result.success?
 
         joint
       end

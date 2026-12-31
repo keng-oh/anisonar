@@ -14,6 +14,11 @@ class Anime < ApplicationRecord
 
   SEASON_NAME_LABELS = { "spring" => "春", "summer" => "夏", "autumn" => "秋", "winter" => "冬" }.freeze
 
+  # 同じシリーズの作品（自身を含む）の ID。シリーズが無ければ自身だけ
+  def same_series_anime_ids
+    anime_series_id ? Anime.where(anime_series_id:).ids : [ id ]
+  end
+
   # 編集画面の年・季節セレクト用。season は "2025-spring" / "2025-"（年だけ）の形
   def season_year
     season.to_s.split("-", 2).first.presence

@@ -65,13 +65,7 @@ module Albums
       end
 
       def series_songs
-        @series_songs ||= begin
-          series_id = @anime.anime_series_id
-          anime_ids = series_id ? Anime.where(anime_series_id: series_id).select(:id) : @anime.id
-          songs = Song.where(id: AnimeSong.where(anime_id: anime_ids).select(:song_id))
-          songs = songs.or(Song.where(id: SeriesSong.where(anime_series_id: series_id).select(:song_id))) if series_id
-          songs.includes(:platform_links, artist: :voice_actors).order(:id).to_a
-        end
+        @series_songs ||= Song.in_same_series_as(@anime).includes(:platform_links, artist: :voice_actors).order(:id).to_a
       end
 
       def same_series?(song)
