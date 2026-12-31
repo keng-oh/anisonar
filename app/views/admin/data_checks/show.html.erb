@@ -36,7 +36,7 @@
 
       <% if @check == DataChecks::SeriesAttribution %>
         <p class="text-sm mb-2">
-          候補は n8n が LLM で判断して自動で付け替えます。<%= link_to "付け替えの履歴", admin_attribution_decisions_path, class: "link" %>
+          候補は n8n が LLM で判断して自動で付け替えます。要確認の曲は<%= link_to "見直し", admin_attribution_reviews_path, class: "link" %>で処理します。<%= link_to "付け替えの履歴", admin_attribution_decisions_path, class: "link" %>
         </p>
       <% end %>
 

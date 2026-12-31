@@ -1,0 +1,44 @@
+<% content_for :title, "見直し（曲の付け替え） | 管理画面" %>
+
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">見直し</h1>
+</div>
+
+<%= render "admin/shared/review_tabs", active: :attribution %>
+
+<p class="text-sm text-base-content/60 mb-4">
+  自動で付け替えられなかった曲です。紐づけが違えば「曲を直す」、合っていれば「今のままでよい」を押してください。元の紐づけを外すと一覧から消えます。
+</p>
+
+<% if @decisions.any? %>
+  <ul class="flex flex-col gap-3">
+    <% @decisions.each do |decision| %>
+      <li class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4 gap-2 break-words">
+          <div>
+            <%= link_to decision.song.title, edit_admin_song_path(decision.song, return_to: request.fullpath), class: "link link-hover font-semibold" %>
+            <div class="text-xs text-base-content/60"><%= decision.song.artist.name %></div>
+          </div>
+          <div class="text-sm">
+            今の紐づけ: <%= decision.from_anime ? decision.from_anime.title : "シリーズ: #{decision.anime_series.name}" %>
+            <% if decision.from_song_type %>（<%= song_type_label(decision.from_song_type) %>）<% end %>
+          </div>
+          <% if decision.reason.present? %>
+            <div class="text-xs whitespace-pre-wrap">理由: <%= decision.reason %></div>
+          <% end %>
+          <% if decision.evidence.present? %>
+            <div class="text-xs text-base-content/60 whitespace-pre-wrap">根拠: <%= decision.evidence %></div>
+          <% end %>
+          <div class="card-actions justify-end">
+            <%= link_to "曲を直す", edit_admin_song_path(decision.song, return_to: request.fullpath), class: "btn btn-primary btn-sm" %>
+            <%= button_to "今のままでよい", keep_admin_attribution_review_path(decision), method: :post, class: "btn btn-ghost btn-sm" %>
+          </div>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+
+  <%= render "admin/shared/pagination", pagy: @pagy %>
+<% else %>
+  <p class="text-sm text-base-content/50">要確認の曲はありません</p>
+<% end %>

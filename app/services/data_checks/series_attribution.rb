@@ -5,7 +5,7 @@ module DataChecks
   class SeriesAttribution
     KEY = "series_attribution"
     LABEL = "帰属の誤りの疑い"
-    DESCRIPTION = "放送済みの作品が 2 つ以上あるシリーズで、曲がシリーズに直接紐づいているか、1 つの作品にだけ紐づいている。付け替えで要確認になった曲も、直すまで残る"
+    DESCRIPTION = "放送済みの作品が 2 つ以上あるシリーズで、曲がシリーズに直接紐づいているか、1 つの作品にだけ紐づいている。付け替えで要確認になった曲も、直すか「今のままでよい」にするまで残る"
 
     REASON_SERIES = "シリーズに直接紐づいている"
     REASON_SKEWED = "1 作品に偏っている"

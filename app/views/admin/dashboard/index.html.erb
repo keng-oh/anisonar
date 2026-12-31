@@ -5,6 +5,29 @@
   <p class="text-sm opacity-40 mt-1"><%= l(Date.current, format: "%Y年%-m月%-d日") %></p>
 </div>
 
+<!-- 確認待ち -->
+<h2 class="font-semibold text-sm mb-2">確認待ち</h2>
+<div class="stats shadow bg-base-100 w-full mb-6 border border-base-300 stats-vertical sm:stats-horizontal">
+  <div class="stat">
+    <div class="stat-title">要確認</div>
+    <%= link_to review_pending_counts.values.sum,
+          review_pending_counts[:artist].zero? && review_pending_counts[:attribution].positive? ? admin_attribution_reviews_path : admin_review_tasks_path,
+          class: "stat-value link link-hover" %>
+    <div class="stat-desc flex gap-3">
+      <%= link_to "アーティスト #{review_pending_counts[:artist]}", admin_review_tasks_path, class: "link" %>
+      <%= link_to "曲の付け替え #{review_pending_counts[:attribution]}", admin_attribution_reviews_path, class: "link" %>
+    </div>
+  </div>
+  <div class="stat">
+    <div class="stat-title">点検で見つかったもの</div>
+    <%= link_to @findings_count, admin_data_checks_path, class: "stat-value link link-hover" %>
+  </div>
+  <div class="stat">
+    <div class="stat-title">クロールの失敗</div>
+    <%= link_to @crawl_failed_count, crawl_requests_admin_integrations_path(status: "failed"), class: "stat-value link link-hover" %>
+  </div>
+</div>
+
 <!-- Stats -->
 <div class="stats shadow bg-base-100 w-full mb-6 border border-base-300 stats-vertical sm:stats-horizontal">
   <div class="stat">

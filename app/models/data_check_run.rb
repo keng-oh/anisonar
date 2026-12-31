@@ -12,4 +12,7 @@ class DataCheckRun < ApplicationRecord
   scope :finished, -> { where.not(status: :running) }
   # 今まさに動いているとみなす実行（古い running は落ちたものとして無視する）
   scope :in_progress, -> { running.where(started_at: STALE_AFTER.ago..) }
+
+  # 管理画面で「最新の点検結果」として見せる実行
+  def self.latest_finished = finished.order(started_at: :desc).first
 end

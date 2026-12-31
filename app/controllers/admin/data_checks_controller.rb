@@ -2,7 +2,7 @@ module Admin
   class DataChecksController < BaseController
     def index
       @running = DataCheckRun.in_progress.exists?
-      @run = DataCheckRun.finished.order(started_at: :desc).first
+      @run = DataCheckRun.latest_finished
       @results = @run ? @run.results.index_by(&:check_key) : {}
       @deltas = @run ? DataChecks::Delta.for_run(@run) : {}
     end
@@ -11,7 +11,7 @@ module Admin
       @check = DataChecks::Registry.find(params[:id])
       return head :not_found unless @check
 
-      @run = DataCheckRun.finished.order(started_at: :desc).first
+      @run = DataCheckRun.latest_finished
       @result = @run&.results&.find_by(check_key: @check::KEY)
       findings = @result ? @result.findings.includes(:record).order(:id) : DataCheckFinding.none
       @pagy, @findings = pagy(:offset, findings, limit: 50)

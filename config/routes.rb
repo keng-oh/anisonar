@@ -64,6 +64,11 @@ Rails.application.routes.draw do
       end
     end
     resources :attribution_decisions, only: [ :index ]
+    resources :attribution_reviews, only: [ :index ] do
+      member do
+        post :keep
+      end
+    end
     resources :integrations, only: [] do
       collection do
         get :cover_images

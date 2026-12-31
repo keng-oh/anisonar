@@ -1,5 +1,10 @@
 module Admin
   module ReviewTasksHelper
+    # 見直しのタブごとの確認待ちの件数。メニュー・タブ・ダッシュボードで使う
+    def review_pending_counts
+      @review_pending_counts ||= { artist: ReviewTask.needs_review.count, attribution: AttributionDecision.awaiting_human.count }
+    end
+
     def review_target_path(task)
       case task.target
       when Artist then edit_admin_artist_path(task.target)

@@ -39,7 +39,7 @@ module Admin
       Songs::SaveService.call(**service_params)
 
       if @song.errors.none?
-        redirect_to return_to_list_path(all_admin_songs_path), notice: "「#{@song.title}」を更新しました"
+        redirect_to return_to_song_list_path, notice: "「#{@song.title}」を更新しました"
       else
         render_failed_save :edit
       end
@@ -49,7 +49,7 @@ module Admin
       @song = Song.find(params[:id])
       title = @song.title
       @song.destroy!
-      redirect_to return_to_list_path(all_admin_songs_path), notice: "「#{title}」を削除しました"
+      redirect_to return_to_song_list_path, notice: "「#{title}」を削除しました"
     end
 
     def spotify_link
@@ -70,7 +70,14 @@ module Admin
       redirect_to edit_admin_song_path(song, return_to: params[:return_to].presence), notice: "「#{song.title}」をSpotifyと連携しました"
     end
 
+    helper_method :return_to_song_list_path
+
     private
+
+      # 曲の編集は、楽曲一覧のほか、見直しの「曲の付け替え」からも開く
+      def return_to_song_list_path
+        return_to_list_path(all_admin_songs_path, admin_attribution_reviews_path)
+      end
 
       SORT_OPTIONS = {
         "newest" => { created_at: :desc },

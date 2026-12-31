@@ -1,0 +1,11 @@
+<%# 見直しのタブ。locals: active（:artist か :attribution） %>
+<div role="tablist" class="tabs tabs-border mb-4">
+  <% [ [ :artist, "アーティスト", admin_review_tasks_path ], [ :attribution, "曲の付け替え", admin_attribution_reviews_path ] ].each do |key, label, path| %>
+    <%= link_to path, role: "tab", class: [ "tab gap-2", ("tab-active" if key == active) ], aria: { selected: key == active } do %>
+      <%= label %>
+      <% if (count = review_pending_counts[key]).positive? %>
+        <span class="badge badge-warning badge-sm"><%= count %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>
