@@ -136,6 +136,27 @@ RSpec.describe Spotify::TrackResolver do
       expect(artist.reload.spotify_artist_id).to be_nil
     end
 
+    # 候補は最大 3 件。キャラクターのアニメを先に並べると、シリーズ名が 4 件目に落ちる
+    it "曲のアニメが 2 件あり、キャラクターのアニメが別でも、曲のアニメのシリーズ名で検索する" do
+      other = Song.create!(title: "曲A", artist: artist)
+      other.animes << [ create(:anime, title: "化物語", anime_series: series), create(:anime, title: "偽物語", anime_series: series) ]
+      allow(client).to receive(:search_track).and_return([])
+      allow(client).to receive(:search_track).with("曲A 〈物語〉シリーズ", limit: 10)
+        .and_return([ track("t1", "曲A", [ "mono", "物語シリーズ" ]) ])
+
+      expect(described_class.call(song: other, client: client)&.platform_track_id).to eq("t1")
+    end
+
+    it "記号だけの作品名では検索しない" do
+      song.anime_series.replace([ AnimeSeries.create!(name: "★☆"), series ])
+      allow(client).to receive(:search_track).and_return([])
+
+      described_class.call(song: song, client: client)
+
+      expect(client).to have_received(:search_track).with("曲A 〈物語〉シリーズ", limit: 10)
+      expect(client).not_to have_received(:search_track).with("曲A ★☆", limit: 10)
+    end
+
     it "カバー名義（歌っちゃ王）のトラックには紐づかない" do
       allow(client).to receive(:search_track).and_return([ track("t1", "曲A", [ "x", "歌っちゃ王" ]) ])
 
