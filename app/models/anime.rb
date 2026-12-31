@@ -81,6 +81,14 @@ class Anime < ApplicationRecord
     end
   end
 
+  # season の最初の日。年だけなら（series_sort_key と同じく）その年の最後の季節とみなす。未設定なら nil
+  def self.season_start_date(season)
+    year, name = season.to_s.split("-", 2)
+    return if year.blank?
+
+    Date.new(year.to_i, (SEASON_NAMES_IN_ORDER.index(name) || 3) * 3 + 1)
+  end
+
   # season の放送が today までに始まっているか。季節が無い（"2025-"）・未設定（nil）の作品は、年が今年以前なら始まっているとみなす。
   # season の文字列は季節の名前の辞書順になり時系列で比べられないので、SEASON_NAMES_IN_ORDER の位置で比べる
   def self.season_started?(season, today = Date.current)
