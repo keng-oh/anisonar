@@ -89,15 +89,6 @@ class Anime < ApplicationRecord
     Date.new(year.to_i, (SEASON_NAMES_IN_ORDER.index(name) || 3) * 3 + 1)
   end
 
-  # 放送が始まってすぐは、資料に曲が載っていないことがある
-  SONGS_SETTLE_PERIOD = 30.days
-
-  # 曲を集められるようになる日時。来年の作品も先に登録されるので、登録日だけでは決められない
-  def self.songs_available_at(created_at:, season:)
-    started_on = season_start_date(season)
-    [ created_at, (started_on.in_time_zone + SONGS_SETTLE_PERIOD if started_on) ].compact.max
-  end
-
   # season の放送が today までに始まっているか。季節が無い（"2025-"）・未設定（nil）の作品は、年が今年以前なら始まっているとみなす。
   # season の文字列は季節の名前の辞書順になり時系列で比べられないので、SEASON_NAMES_IN_ORDER の位置で比べる
   def self.season_started?(season, today = Date.current)

@@ -65,13 +65,14 @@ RSpec.describe CrawlSongsImportJob do
       end
     end
 
-    it "直した曲でも、直した後に始まったシーズンには紐づける" do
-      new_season = create(:anime, anime_series: series, season: "#{Date.current.year - 1}-winter")
-      song.update!(updated_by_user: admin, updated_at: Date.new(Date.current.year - 1, 1, 15))
+    it "人が編集した曲でも、初めてクロールしたシリーズには紐づける" do
+      song.anime_songs.destroy_all
+      create(:anime_song, song: song, anime: create(:anime, anime_series: create(:anime_series)))
+      song.update!(updated_by_user: admin)
 
-      import(new_season.id)
+      import(anime.id)
 
-      expect(linked_animes).to contain_exactly(season2, new_season)
+      expect(linked_animes).to include(anime)
     end
 
     it "直していない曲と、別のシリーズで付け替えただけの曲には、今までどおり紐づけを足す" do
@@ -91,6 +92,7 @@ RSpec.describe CrawlSongsImportJob do
 
     it "人がシリーズ共通から外した曲を、シリーズ共通に戻さない" do
       song.anime_songs.destroy_all
+      create(:anime_song, anime: season2)
       song.update!(updated_by_user: admin)
 
       import(nil)
