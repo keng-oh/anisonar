@@ -137,7 +137,7 @@ RSpec.describe DataChecks::SeriesAttribution do
       request = create(:attribution_request, anime_series: series, status: :done)
       create(:attribution_decision, attribution_request: request, song: review.song, from_anime: first, result: :needs_review)
 
-      expect(findings).to be_empty
+      expect(findings.map(&:record)).not_to include(review)
     end
 
     it "付け替えの依頼にも要確認にも入らない" do

@@ -90,6 +90,21 @@ RSpec.describe "Admin の Spotify アルバムの取り込み", type: :request d
       expect(flash[:alert]).to be_present
     end
 
+    {
+      "選択肢に無い種別" => { song_type: "chara_song" },
+      "空の種別" => { song_type: "" },
+      "選択肢に無い帰属先" => { target: "album" },
+      "空の帰属先" => { target: "" }
+    }.each do |label, params|
+      it "#{label}はエラーにして、ジョブを積まない" do
+        expect { import(**params) }.not_to have_enqueued_job(AlbumImportJob)
+
+        expect(response).to redirect_to(edit_path_pattern(anime))
+        expect(flash[:alert]).to be_present
+        expect(flash[:notice]).to be_blank
+      end
+    end
+
     it "管理者でなければ実行できない" do
       sign_in create(:user)
 
@@ -174,6 +189,20 @@ RSpec.describe "Admin の Spotify アルバムの取り込み", type: :request d
       expect(row(common).text).to include("星空の音楽集")
       expect(row(common).text).to match(/(?<!\d)1(?!\d)/)
       expect(page.text).to include("ほかのアルバムに紐づいた曲は数えません")
+    end
+
+    it "同じ曲がこの作品とシリーズ共通の両方に紐づいていても、1 曲と数える" do
+      both = album("both", "青空の音楽集")
+      song = create(:song, album: both)
+      create(:anime_song, anime:, song:, song_type: :soundtrack)
+      create(:series_song, anime_series: series, song:, song_type: :soundtrack)
+      other = album("other", "星空の音楽集")
+      add_anime_song(other)
+
+      get edit_admin_anime_path(anime)
+
+      expect(row(both).text).to match(/(?<!\d)1(?!\d)/)
+      expect(row(both).text).not_to match(/(?<!\d)2(?!\d)/)
     end
 
     it "同じシリーズの別の作品だけの曲と、無関係な作品の曲のアルバムは出さず、曲数にも数えない" do

@@ -148,6 +148,18 @@ RSpec.describe Albums::ImportService do
       expect(existing.anime_songs.pluck(:anime_id, :song_type)).to contain_exactly([ other_anime.id, "op" ], [ anime.id, "insert" ])
     end
 
+    it "帰属先がシリーズ共通なら、シリーズの外の曲に series_songs を足す" do
+      existing = song_of("曲A", person("藍井エイル"), on: other_anime, song_type: :op)
+      create(:platform_link, song: existing, platform_track_id: "t1")
+
+      result = import([ track("t1", "曲A") ], to_series: true, song_type: "image")
+
+      expect(result).to have_attributes(created_count: 0, existing_count: 1)
+      expect(existing.series_songs.pluck(:anime_series_id, :song_type)).to eq([ [ series.id, "image" ] ])
+      expect(existing.anime_songs.pluck(:anime_id, :song_type)).to eq([ [ other_anime.id, "op" ] ])
+      expect(existing.reload.updated_by_user).to eq(user)
+    end
+
     it "同じシリーズの曲には紐付けを足さず、updated_by_user も変えない" do
       existing = song_of("曲A", person("藍井エイル"), on: sibling)
       create(:platform_link, song: existing, platform_track_id: "t1")
@@ -352,6 +364,12 @@ RSpec.describe Albums::ImportService do
       end
     end
 
+    it "曲が未分解の連名の名義なら、メンバー 1 人のトラックには使わない" do
+      existing = song_of("曲A", person("アクア（雨宮天）、めぐみん（高橋李依）"))
+
+      expect_new(existing, [ "r", "高橋李依" ])
+    end
+
     context "曲が声優名義で、トラックがキャラクター名義" do
       it "トラックの名義のかっこの中の声優と一致すれば使う" do
         existing = song_of("曲A", person("雨宮天"))
@@ -479,6 +497,21 @@ RSpec.describe Albums::ImportService do
       expect(joint).to be_joint
       expect(joint.credit_members.pluck(:name)).to contain_exactly("雨宮天", "高橋李依")
       expect(Artist.count).to eq(3)
+    end
+
+    it "連名を確定できないトラックだけが失敗になり、残りは取り込む" do
+      # 未分解の連名がメンバー 1 人の Spotify ID を誤って持っていて、メンバーが 2 人に満たない
+      mislinked = person("雨宮天、高橋李依", "a")
+
+      result = import([ track("t1", "曲A"), track("bad", "デュエット", [ "a", "雨宮天" ], [ "r", "高橋李依" ]), track("t2", "曲B") ])
+
+      expect(result).to have_attributes(created_count: 2, existing_count: 0)
+      expect(result.failures.map(&:title)).to eq([ "デュエット" ])
+      expect(result.failures.first.reason).to be_present
+      expect(Song.pluck(:title)).to contain_exactly("曲A", "曲B")
+      expect(Artist.pluck(:name)).to contain_exactly("雨宮天、高橋李依", "作曲家A")
+      expect(mislinked.reload).to have_attributes(artist_type: "person", spotify_artist_id: "a")
+      expect(ArtistRelation.count).to eq(0)
     end
 
     it "API のエラーはそのまま上げ、何も保存しない" do
