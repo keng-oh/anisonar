@@ -3,7 +3,7 @@ module Admin
     BULK_ENQUEUE_LIMIT = 50
 
     def index
-      animes = filtered_animes.includes(:anime_series, :anime_songs).order(sort_order)
+      animes = sorted(filtered_animes.includes(:anime_series, :anime_songs))
 
       @pagy, @animes = pagy(:offset, animes, limit: 20)
       @crawl_statuses = crawl_statuses_for(@animes)
@@ -20,7 +20,7 @@ module Admin
         else
           return redirect_back_or_to(admin_animes_path, alert: "クロール依頼するアニメを選んでください")
         end
-      animes = animes.order(sort_order).limit(BULK_ENQUEUE_LIMIT * CrawlRequests::BulkEnqueueService::CANDIDATE_FACTOR)
+      animes = sorted(animes).limit(BULK_ENQUEUE_LIMIT * CrawlRequests::BulkEnqueueService::CANDIDATE_FACTOR)
       created = CrawlRequests::EnqueueService.call(animes: animes, limit: BULK_ENQUEUE_LIMIT)
       redirect_back_or_to admin_animes_path, notice: "#{created.size} 件をクロールキューに追加しました（依頼済みのものは除きました）"
     end
@@ -95,13 +95,13 @@ module Admin
       end
 
       SORT_OPTIONS = {
-        "popularity" => { watchers_count: :desc, season: :desc },
-        "season"     => { season: :desc, title: :asc },
-        "title"      => { title: :asc }
+        "popularity" => ->(animes) { animes.order(watchers_count: :desc).newest_season_first },
+        "season"     => ->(animes) { animes.newest_season_first.order(title: :asc) },
+        "title"      => ->(animes) { animes.order(title: :asc) }
       }.freeze
 
-      def sort_order
-        SORT_OPTIONS.fetch(params[:sort], SORT_OPTIONS["popularity"])
+      def sorted(animes)
+        SORT_OPTIONS.fetch(params[:sort], SORT_OPTIONS["popularity"]).call(animes)
       end
   end
 end

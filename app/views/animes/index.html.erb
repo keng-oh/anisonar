@@ -1,47 +1,31 @@
-<% page_meta title: (params[:q].present? || params[:season].present? ? "検索結果 | Anisonar" : "アニメを探す | Anisonar"),
-             description: "タイトルや放送シーズンからアニメを探して、OP・ED・挿入歌などの楽曲を調べられます。" %>
+<% searching = @q.present? || @season.present? %>
+<% page_meta title: (searching ? "検索結果 | Anisonar" : "作品を探す | Anisonar"),
+             description: "タイトルや放送時期からアニメを探して、OP・ED・挿入歌などの楽曲を調べられます。" %>
 
-<div class="hero bg-linear-to-br from-primary/20 to-secondary/20 rounded-2xl mb-10 py-12 px-4">
-  <div class="hero-content text-center w-full">
-    <div class="w-full max-w-2xl">
-      <h1 class="text-3xl font-bold mb-1">🎵 Anisonar</h1>
-      <p class="text-base-content/60 mb-6">あのアニソンに出会える場所</p>
+<h1 class="mb-3.5 text-2xl font-bold tracking-tight md:text-3xl">作品を探す</h1>
 
-      <%= form_with url: animes_path, method: :get, class: "flex flex-wrap gap-2 justify-center" do |f| %>
-        <label class="input input-bordered input-lg flex items-center gap-2 flex-1 min-w-64 max-w-md bg-base-100">
-          <svg class="h-5 w-5 opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-          </svg>
-          <%= f.text_field :q, value: params[:q], placeholder: "アニメタイトルで検索", class: "grow" %>
-        </label>
-
-        <%= f.select :season,
-          options_for_select([ [ "全シーズン", "" ] ] + @seasons.map { |s| [ season_label(s), s ] }, params[:season]),
-          {}, class: "select select-bordered select-lg bg-base-100" %>
-
-        <%= f.submit "検索", class: "btn btn-primary btn-lg" %>
-        <%= link_to "クリア", animes_path, class: "btn btn-ghost btn-lg" %>
-      <% end %>
-    </div>
-  </div>
-</div>
-
-<% if @search_results.empty? %>
-  <div class="hero py-20">
-    <div class="hero-content text-center">
-      <div>
-        <p class="text-5xl mb-4">🔍</p>
-        <p class="text-lg text-base-content/60">アニメが見つかりませんでした</p>
-      </div>
-    </div>
-  </div>
-<% else %>
-  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-    <% @search_results.each do |anime| %>
-      <%= render "anime_card", anime: anime %>
-    <% end %>
-  </div>
-
-  <%= render "shared/pagination", pagy: @pagy %>
+<%= form_with url: animes_path, method: :get, class: "mb-6 flex flex-wrap items-center gap-x-4 gap-y-3", html: { "x-data": "" } do |f| %>
+  <label class="flex h-13 min-w-0 flex-[1_1_20rem] items-center gap-2.5 rounded-full bg-base-100 px-4.5 focus-within:outline-2 focus-within:outline-primary">
+    <svg class="shrink-0 text-base-content/70" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <%= f.search_field :q, value: @q, placeholder: "アニメのタイトル", "aria-label": "アニメのタイトル", enterkeyhint: "search", class: "h-full min-w-0 flex-1 text-base outline-none" %>
+  </label>
+  <label class="flex items-center gap-2 text-sm text-base-content/70">
+    放送時期
+    <%= f.select :season, options_for_select([ [ "すべて", "" ] ] + @seasons.map { |s| [ season_label(s), s ] }, @season),
+          {}, class: "select h-11 w-auto rounded-full text-base text-base-content", "x-on:change": "$root.requestSubmit()" %>
+  </label>
+  <%# 入力欄は Enter、放送時期は選ぶだけで検索できる。JavaScript が無いときのために残す %>
+  <noscript><button class="btn btn-primary">検索</button></noscript>
+  <% if searching %>
+    <%= link_to "条件を消す", animes_path, class: "inline-flex min-h-11 items-center text-sm text-primary hover:underline" %>
+  <% end %>
 <% end %>
 
+<% if @cards.empty? %>
+  <p class="py-16 text-center text-base-content/70">作品が見つかりませんでした</p>
+<% else %>
+  <ul class="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:grid-cols-4 md:gap-x-5 md:gap-y-8 lg:grid-cols-5">
+    <%= render partial: "animes/work_card", collection: @cards %>
+  </ul>
+  <%= render "shared/pagination", pagy: @pagy %>
+<% end %>

@@ -2,13 +2,15 @@ class AnimesController < ApplicationController
   self.analytics_tracked = true
 
   include Pagy::Method
+  include WorksSearchMemory
 
   def index
-    results = Anime.with_songs.includes(:anime_series)
-    results = results.search(params[:q]) if params[:q].present?
-    results = results.by_season(params[:season]) if params[:season].present?
-    @pagy, @search_results = pagy(:offset, results.order(watchers_count: :desc), limit: 48)
-    @seasons = Anime.distinct.pluck(:season).compact.sort.reverse
+    @q, @season = params.permit(:q, :season).values_at(:q, :season)
+    search = Animes::WorkSearch.new(q: @q, season: @season)
+    @pagy, works = pagy(:offset, search.relation, limit: 48)
+    @cards = search.cards(works)
+    @seasons = Anime.seasons_newest_first
+    remember_works_search
   end
 
   def show

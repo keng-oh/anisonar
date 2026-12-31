@@ -106,6 +106,22 @@ RSpec.describe Anime, type: :model do
     end
   end
 
+  describe "放送時期の新しい順" do
+    let(:newest_first) { %w[2026- 2026-winter 2025-autumn 2025-summer 2025-spring 2025-winter] }
+
+    before { newest_first.shuffle(random: Random.new(1)).each { |season| create_list(:anime, 2, season:) } }
+
+    it ".seasons_newest_first は、登録されている時期を重複なく返す" do
+      create(:anime, season: nil)
+      expect(described_class.seasons_newest_first).to eq(newest_first)
+    end
+
+    it ".newest_season_first は、時期が未設定の作品を最後にする" do
+      create(:anime, season: nil)
+      expect(described_class.newest_season_first.pluck(:season).uniq).to eq([ *newest_first, nil ])
+    end
+  end
+
   describe "#series_sort_key" do
     def sorted_titles = Anime.all.to_a.reverse.sort_by(&:series_sort_key).map(&:title)
 

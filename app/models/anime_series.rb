@@ -6,4 +6,6 @@ class AnimeSeries < ApplicationRecord
   has_many :attribution_requests, dependent: :destroy
 
   validates :name, presence: true
+
+  scope :search, ->(q) { where("name ILIKE :q OR name_en ILIKE :q", q: "%#{sanitize_sql_like(q)}%") }
 end
