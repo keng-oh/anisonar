@@ -65,11 +65,12 @@
         <input type="text" class="input input-bordered w-full"
           placeholder="名前で検索..."
           x-model="query"
-          @input="search()"
+          @input="selectedId = ''; search()"
           @focus="if (query) search()"
           @keydown.escape="open = false"
           autocomplete="off">
         <input type="hidden" name="song[artist_id]" :value="selectedId">
+        <p class="text-xs text-error mt-1" x-show="query && !selectedId" x-cloak>一覧から選んでください</p>
 
         <div x-show="open" x-cloak @click.outside="open = false"
           class="absolute top-full left-0 right-0 z-10 mt-1 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">

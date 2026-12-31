@@ -77,4 +77,23 @@ RSpec.describe "Api::N8n::CrawlRequests", type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
   end
+
+  describe "PATCH update" do
+    let(:crawl_request) { create(:crawl_request) }
+
+    it "status と error_message を更新する" do
+      patch "/api/n8n/crawl_requests/#{crawl_request.id}", params: { status: "failed", error_message: "取得できない" }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(crawl_request.reload).to have_attributes(status: "failed", error_message: "取得できない")
+    end
+
+    it "enum に無い status は 422 とエラーを返し、更新しない" do
+      patch "/api/n8n/crawl_requests/#{crawl_request.id}", params: { status: "unknown" }, headers: headers
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["errors"]).to be_present
+      expect(crawl_request.reload).to be_pending
+    end
+  end
 end

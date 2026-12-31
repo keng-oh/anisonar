@@ -38,6 +38,8 @@ module Api
         else
           render json: { errors: crawl_request.errors.full_messages }, status: :unprocessable_entity
         end
+      rescue ArgumentError => e # enum に無い status
+        render json: { errors: [ e.message ] }, status: :unprocessable_entity
       end
 
       # n8nがAIで抽出した楽曲データ（曲名・アーティスト等）を受け取り、非同期で保存する。
