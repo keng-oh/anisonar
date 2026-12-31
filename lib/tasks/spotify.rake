@@ -52,7 +52,7 @@ namespace :spotify do
     puts "分解されなかったものは、管理画面のアーティスト一覧「連名（未分解）」から手で分解してください。" if (counts[:not_found] + counts[:failed]).positive?
   end
 
-  # rake_task.yml（本番での手動実行）は環境変数を渡せないため、確認用は別のタスクにしている
+  # 確認用は、環境変数の付け忘れで保存してしまわないよう、別のタスクにしている
   desc "名前が連名の形のアーティストを、曲の Spotify トラックからメンバーに分解する（#78）"
   task decompose_joint_artists: :environment do
     decompose_joint_artists.call(dry_run: false)

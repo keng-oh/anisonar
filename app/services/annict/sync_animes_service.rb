@@ -13,9 +13,6 @@ module Annict
             officialSiteUrl
             wikipediaUrl
             watchersCount
-            image {
-              recommendedImageUrl
-            }
             seriesList(first: 1) {
               nodes {
                 annictId

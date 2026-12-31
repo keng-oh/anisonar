@@ -14,7 +14,6 @@ class Anime < ApplicationRecord
 
   SEASON_NAME_LABELS = { "spring" => "春", "summer" => "夏", "autumn" => "秋", "winter" => "冬" }.freeze
 
-  # "2025-spring" => "2025年春", "2025-" => "2025年放送"
   # 編集画面の年・季節セレクト用。season は "2025-spring" / "2025-"（年だけ）の形
   def season_year
     season.to_s.split("-", 2).first.presence
@@ -32,6 +31,7 @@ class Anime < ApplicationRecord
     assign_season(season_year, value.to_s.strip.presence)
   end
 
+  # "2025-spring" => "2025年春", "2025-" => "2025年放送"
   def self.season_label(season)
     year, name = season.to_s.split("-")
     return season if year.blank?
@@ -41,9 +41,7 @@ class Anime < ApplicationRecord
   end
 
   scope :by_season, ->(season) { where(season:) }
-  scope :airing, -> { where(status: :airing) }
   scope :search, ->(q) { where("title ILIKE :q OR title_en ILIKE :q", q: "%#{sanitize_sql_like(q)}%") }
-  scope :by_popularity, -> { order(watchers_count: :desc) }
   scope :by_year, ->(year) { where("animes.season LIKE ?", "#{year.to_i}-%") }
   scope :by_season_name, ->(name) { where("animes.season LIKE ?", "%-#{sanitize_sql_like(name.to_s)}") }
 

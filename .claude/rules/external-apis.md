@@ -3,7 +3,6 @@ paths:
   - "app/services/annict/**/*.rb"
   - "app/services/anilist/**/*.rb"
   - "app/services/spotify/**/*.rb"
-  - "app/services/ai/**/*.rb"
   - "app/services/notifications/**/*.rb"
   - "app/controllers/api/n8n/**/*.rb"
 ---

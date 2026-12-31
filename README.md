@@ -22,7 +22,6 @@
 | Frontend       | Hotwire（Turbo）+ Alpine.js        |
 | JS             | Alpine.js                          |
 | CSS            | Tailwind CSS v4 + daisyUI v5       |
-| コンポーネント | ViewComponent                      |
 | 外部API        | Annict API（GraphQL）、Spotify API |
 
 ## セットアップ
@@ -67,12 +66,11 @@ bin/rails annict:sync
 
 ```
 app/
-  components/     # ViewComponent
   jobs/           # Sidekiqジョブ
   services/       # サービスオブジェクト
     annict/       # Annict API連携
     spotify/      # Spotify API連携
-    ai/           # AI楽曲収集
+    songs/        # 楽曲の取り込み・保存（収集は n8n が行う）
   models/
   controllers/
   views/
