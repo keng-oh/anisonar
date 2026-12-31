@@ -1,8 +1,9 @@
 class Song < ApplicationRecord
+  include HumanEditable
+
   belongs_to :artist
   belongs_to :album, optional: true
   belongs_to :created_by_user, class_name: "User", optional: true
-  belongs_to :updated_by_user, class_name: "User", optional: true
   has_many :anime_songs, dependent: :destroy
   has_many :animes, through: :anime_songs
   has_many :series_songs, dependent: :destroy

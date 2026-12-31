@@ -3,7 +3,7 @@ module Attributions
   class SummaryNotifier
     TITLE = "Anisonar 帰属の付け替え"
 
-    def self.call_if_finished(run, ntfy: Notifications::Channels::Ntfy.new, discord: Notifications::Channels::Discord.new)
+    def self.call_if_finished(run)
       return if run.nil?
 
       requests = run.attribution_requests
@@ -11,9 +11,7 @@ module Attributions
       # 同時に終わった依頼から二重に送らないよう、印を付けられた 1 回だけ送る
       return unless DataCheckRun.where(id: run.id, attribution_notified_at: nil).update_all(attribution_notified_at: Time.current) == 1
 
-      body = message(run, requests)
-      ntfy.notify(body, title: TITLE, priority: "default")
-      discord.notify(body, title: TITLE)
+      Notifications::Broadcaster.notify(message(run, requests), title: TITLE, priority: "default")
     end
 
     def self.message(run, requests)

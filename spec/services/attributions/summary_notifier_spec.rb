@@ -1,18 +1,18 @@
 require 'rails_helper'
 
 RSpec.describe Attributions::SummaryNotifier do
-  let(:ntfy) { instance_double(Notifications::Channels::Ntfy, notify: nil) }
-  let(:discord) { instance_double(Notifications::Channels::Discord, notify: nil) }
   let(:run) { create(:data_check_run, started_at: Time.zone.local(2026, 11, 9, 7, 0)) }
 
-  def notify = described_class.call_if_finished(run, ntfy:, discord:)
+  before { allow(Notifications::Broadcaster).to receive(:notify) }
+
+  def notify = described_class.call_if_finished(run)
 
   it "依頼が残っていると送らない" do
     create(:attribution_request, data_check_run: run, status: :processing)
 
     notify
 
-    expect(ntfy).not_to have_received(:notify)
+    expect(Notifications::Broadcaster).not_to have_received(:notify)
     expect(run.reload.attribution_notified_at).to be_nil
   end
 
@@ -28,14 +28,13 @@ RSpec.describe Attributions::SummaryNotifier do
 
     expected = [ "帰属の付け替え（2026-11-09 の点検）", "付け替え: 2件", "今のまま: 0件", "要確認: 1件", "失敗した依頼: 1件（シリーズ）",
                  "http://example.com/admin/attribution_decisions" ].join("\n")
-    expect(ntfy).to have_received(:notify).with(expected, title: "Anisonar 帰属の付け替え", priority: "default").once
-    expect(discord).to have_received(:notify).with(expected, title: "Anisonar 帰属の付け替え").once
+    expect(Notifications::Broadcaster).to have_received(:notify).with(expected, title: "Anisonar 帰属の付け替え", priority: "default").once
   end
 
   it "依頼が無い run や、run の無い依頼では送らない" do
     notify
-    described_class.call_if_finished(nil, ntfy:, discord:)
+    described_class.call_if_finished(nil)
 
-    expect(ntfy).not_to have_received(:notify)
+    expect(Notifications::Broadcaster).not_to have_received(:notify)
   end
 end

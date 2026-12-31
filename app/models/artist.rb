@@ -1,4 +1,6 @@
 class Artist < ApplicationRecord
+  include HumanEditable
+
   belongs_to :anime, optional: true
   has_many :songs, dependent: :restrict_with_error
   has_many :review_tasks, as: :target, dependent: :destroy
@@ -22,7 +24,6 @@ class Artist < ApplicationRecord
   enum :artist_type, { person: 0, unit: 1, character: 2, joint: 3 }
 
   belongs_to :created_by_user, class_name: "User", optional: true
-  belongs_to :updated_by_user, class_name: "User", optional: true
 
   before_validation :format_names
 
@@ -51,10 +52,6 @@ class Artist < ApplicationRecord
       .where.missing(:from_relations)
       .where.missing(:to_relations)
   }
-
-  def edited_by_human?
-    updated_by_user.present? && !updated_by_user.ai?
-  end
 
   # 取り込みは誰でも個人で作るので、その後に誰も種別を確かめていなければ、個人であることに根拠は無い。
   # 声優・メンバーの関係があれば、個人として扱われた根拠があるとみなす

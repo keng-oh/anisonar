@@ -5,7 +5,8 @@ module Notifications
         @webhook_url = webhook_url.presence
       end
 
-      def notify(message, title: nil)
+      # priority は ntfy だけのもの。Discord には無いので使わない
+      def notify(message, title: nil, priority: nil)
         return if @webhook_url.nil?
 
         Faraday.post(@webhook_url) do |req|
