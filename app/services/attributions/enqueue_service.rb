@@ -54,7 +54,7 @@ module Attributions
       end
 
       def create_requests(series_id, items)
-        human, ai = items.partition { |item| edited_by_human?(item.song) }
+        human, ai = items.partition { |item| item.song.edited_by_human? }
         count = 0
         ActiveRecord::Base.transaction do
           if human.any?
@@ -77,10 +77,6 @@ module Attributions
             result:, reason:, decided_at: (Time.current if result == :needs_review), created_by_user: (bot if result == :needs_review)
           )
         end
-      end
-
-      def edited_by_human?(song)
-        song.updated_by_user.present? && !song.updated_by_user.ai?
       end
 
       def bot = @bot ||= User.ai_bot
