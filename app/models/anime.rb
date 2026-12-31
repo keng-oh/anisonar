@@ -43,6 +43,17 @@ class Anime < ApplicationRecord
   scope :by_season, ->(season) { where(season:) }
   scope :search, ->(q) { where("title ILIKE :q OR title_en ILIKE :q", q: "%#{sanitize_sql_like(q)}%") }
   scope :by_popularity, -> { order(watchers_count: :desc) }
+
+  COVER_IMAGE_RETRY_AFTER = 30.days
+
+  scope :without_cover_image, -> { where(cover_image_url: [ nil, "" ]) }
+  # 画像を取りに行く作品を、取りに行く順で。まだ試していない作品を人気順に並べ、その後ろに前回から間隔の空いた作品を並べる
+  scope :cover_image_fetch_order, -> {
+    without_cover_image
+      .where(cover_image_attempted_at: [ nil, ..COVER_IMAGE_RETRY_AFTER.ago ])
+      .order(Arel.sql("animes.cover_image_attempted_at IS NOT NULL"))
+      .by_popularity
+  }
   scope :by_year, ->(year) { where("animes.season LIKE ?", "#{year.to_i}-%") }
   scope :by_season_name, ->(name) { where("animes.season LIKE ?", "%-#{sanitize_sql_like(name.to_s)}") }
 

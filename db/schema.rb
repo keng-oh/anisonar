@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -47,6 +47,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   create_table "animes", force: :cascade do |t|
     t.bigint "anime_series_id"
     t.string "annict_id"
+    t.datetime "cover_image_attempted_at"
     t.string "cover_image_url"
     t.datetime "created_at", null: false
     t.integer "media_type", default: 0, null: false

@@ -1,9 +1,8 @@
 module Admin
   class IntegrationsController < BaseController
     def cover_images
-      @unresolved_animes = Anime.where(cover_image_url: [ nil, "" ])
-                                .order(watchers_count: :desc)
-                                .limit(100)
+      @unresolved_count = Anime.without_cover_image.count
+      @unresolved_animes = Anime.without_cover_image.by_popularity.limit(100)
     end
 
     def crawl_requests
