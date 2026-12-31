@@ -64,4 +64,16 @@ RSpec.describe Artists::JointDecomposer do
     expect(joint.reload).to be_person
     expect(Artist.find_by(name: "キャラ（声優）")).to be_nil
   end
+
+  it "メンバーが取り込みのままの個人の別の表記なら、保存せずに理由を返す" do
+    anime = create(:anime)
+    person = create(:artist, name: "甲（声優A）")
+    create(:anime_song, anime:, song: create(:song, artist: person))
+
+    result = decompose([ { artist_id: konomi.id }, { name: "甲", artist_type: "character", anime_id: anime.id } ])
+
+    expect(result.errors.first).to include("甲（声優A）", "個人として登録")
+    expect(joint.reload.credit_members).to be_empty
+    expect(Artist.find_by(name: "甲")).to be_nil
+  end
 end

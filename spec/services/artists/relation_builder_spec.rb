@@ -81,5 +81,75 @@ RSpec.describe Artists::RelationBuilder do
       other = create(:artist, name: "さくら", artist_type: :character, anime: other_anime)
       expect(resolve(anime_id: "")).to eq other
     end
+
+    describe "表記の違う同じキャラクター" do
+      def character(name, anime: self.anime) = create(:artist, name:, artist_type: :character, anime:)
+      def person_in_work(name) = create(:artist, name:).tap { |person| create(:anime_song, anime:, song: create(:song, artist: person)) }
+
+      it "かっこの有無や CV: の違いなら、同じシリーズのものも含めて再利用する" do
+        anime.update!(anime_series: create(:anime_series))
+        sakura = character("さくら（声優A）", anime: create(:anime, anime_series: anime.anime_series))
+
+        expect { expect(resolve).to eq sakura }.not_to change(Artist, :count)
+        expect(resolve(name: "さくら (CV: 声優A)")).to eq sakura
+      end
+
+      it "別の作品のキャラクターは使わない" do
+        other = character("さくら（声優A）", anime: other_anime)
+        expect(resolve).not_to eq other
+      end
+
+      it "声優だけが違うなら、新しく作る" do
+        character("さくら（声優A）")
+        expect { resolve(name: "さくら（声優B）") }.to change(Artist, :count).by(1)
+        expect { resolve(name: "さくら", voice_names: [ "声優C" ]) }.to change(Artist, :count).by(1)
+      end
+
+      it "voice_of の声優とも比べる" do
+        sakura = character("さくら")
+        ArtistRelation.create!(from_artist: create(:artist, name: "声優A"), to_artist: sakura, relation_type: :voice_of)
+
+        expect(resolve(name: "さくら（声優A）")).to eq sakura
+        expect(resolve(name: "さくら（声優B）")).not_to eq sakura
+      end
+
+      context "声優違いのキャラクターが 2 件いるとき" do
+        let!(:a) { character("さくら（声優A）") }
+        let!(:b) { character("さくら（声優B）") }
+
+        it "声優が分かれば、そのキャラクターを使う" do
+          expect(resolve(name: "さくら (CV: 声優A)")).to eq a
+          expect(resolve(voice_names: [ "声優B" ])).to eq b
+        end
+
+        it "声優の手がかりが無ければ、決めずにエラーにする" do
+          expect { resolve }.to raise_error(described_class::Undecided, /ID: #{a.id}.*ID: #{b.id}/)
+        end
+
+        it "すでに結びついた相手がいればそれを使い、対象自身は候補にしない" do
+          expect(resolve(linked_ids: [ b.id ])).to eq b
+          expect(resolve(except: a)).to eq b
+        end
+      end
+
+      it "同名の個人より、表記の違うキャラクターを優先する" do
+        create(:artist, name: "さくら")
+        sakura = character("さくら（声優A）")
+        expect(resolve).to eq sakura
+      end
+
+      it "取り込みのままの個人は、許したときだけ返し、それ以外はエラーにする" do
+        person = person_in_work("さくら（声優A）")
+
+        expect(resolve(allow_untouched_people: true)).to eq person
+        expect { resolve }.to raise_error(described_class::Undecided, /ID: #{person.id}/)
+      end
+
+      it "所属アニメの指定が空なら、表記の違うものは探さない" do
+        character("さくら（声優A）")
+        expect(Artist.where(normalized_name: "さくら")).to be_empty
+        expect { resolve(anime_id: "") }.to raise_error(ActiveRecord::RecordInvalid)
+      end
+    end
   end
 end

@@ -38,6 +38,8 @@ module Admin
       end
     rescue ActiveRecord::RecordInvalid => e
       redirect_back_to_edit(alert: e.record.errors.full_messages.to_sentence)
+    rescue Artists::RelationBuilder::Undecided => e
+      redirect_back_to_edit(alert: e.message)
     rescue ActiveRecord::RecordNotFound
       redirect_back_to_edit(alert: "指定したアーティストが見つかりません")
     end
@@ -58,8 +60,14 @@ module Admin
         type = params[:artist_type].presence_in(slot[:other_types]) || slot[:other_types].first
         Artists::RelationBuilder.resolve(
           artist_id: params[:other_artist_id], name: params[:name], artist_type: type,
-          anime_id: params[:anime_id], user: current_user
+          anime_id: params[:anime_id], user: current_user,
+          voice_names: params[:slot] == "characters" ? [ @artist.name ] : [], except: @artist, linked_ids: linked_ids(slot)
         )
+      end
+
+      def linked_ids(slot)
+        related = ArtistRelation.where(relation_type: slot[:relation_type])
+        slot[:self_is] == :from ? related.where(from_artist: @artist).pluck(:to_artist_id) : related.where(to_artist: @artist).pluck(:from_artist_id)
       end
 
       def redirect_back_to_edit(**flash)
