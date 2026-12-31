@@ -56,6 +56,23 @@ RSpec.describe "アニメのページ", type: :request do
     expect(ed.text).to include("Spotify になし")
   end
 
+  it "Spotify のリンクがある曲だけに、下のプレーヤーで流すための曲の ID を付ける" do
+    linked = create(:anime_song, anime:, song_type: :op).song
+    create(:platform_link, song: linked, platform_track_id: "abc")
+    create(:anime_song, anime:, song_type: :ed)
+    get anime_path(anime)
+
+    expect(doc.css("[data-play-track]").map { |a| a["data-play-track"] }).to eq([ "abc" ])
+    expect(doc.at_css("[data-play-track]")["aria-label"]).to eq("#{linked.title}を聴く")
+    expect(doc.css("[x-data=songPlayer]").size).to eq(1)
+  end
+
+  it "曲の無い作品には、プレーヤーを置かない" do
+    get anime_path(anime)
+
+    expect(doc.at_css("[x-data=songPlayer]")).to be_nil
+  end
+
   it "同じシリーズの次の作品へ進める。最後の作品とシリーズの無い作品には出さない" do
     last = create(:anime, title: "2期", anime_series: series, season: "2024-autumn")
 
