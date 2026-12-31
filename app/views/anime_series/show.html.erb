@@ -1,62 +1,74 @@
+<%
+  cover_image_url = @overview.animes.filter_map { |anime| anime.cover_image_url.presence }.first
+  summary = [ broadcast_years(@overview.animes), ("#{@overview.animes.size}作品" if @overview.animes.any?), ("#{@overview.songs_count}曲" if @overview.songs_count.positive?) ].compact.join("・")
+  jumps = @overview.sections.map { |section| [ short_work_title(section.anime, @series), "anime-#{section.anime.id}" ] }
+  jumps << [ "シリーズ共通", "shared" ] if @overview.shared.any?
+  section_class = "scroll-mt-4 border-t border-base-300 py-5 md:grid md:grid-cols-[18rem_minmax(0,1fr)] md:gap-8"
+%>
 <% page_meta title: "#{@series.name} | Anisonar",
              description: "『#{@series.name}』シリーズの各作品の OP・ED・挿入歌などの楽曲一覧。" %>
 
-<div class="mb-4">
-  <%= render "shared/search_back_link" %>
+<%= render "shared/backdrop", image_url: cover_image_url %>
+<%= render "shared/search_back_link" %>
+
+<div class="pt-8 pb-5 md:pt-16 md:pb-8">
+  <h1 class="text-3xl leading-tight font-bold tracking-tight md:text-5xl"><%= @series.name %></h1>
+  <p class="mt-1.5 text-sm md:text-base"><%= summary %></p>
 </div>
 
-<h1 class="text-3xl font-bold mb-8"><%= @series.name %></h1>
-
-<div class="flex flex-col gap-6">
-  <% @animes.each do |anime| %>
-    <% songs = @anime_songs_by_anime[anime.id] %>
-    <div class="flex gap-4 items-start">
-      <%# 左: アニメカード %>
-      <%= link_to anime_path(anime), class: "shrink-0 w-28 card bg-base-100 shadow hover:shadow-md transition-shadow" do %>
-        <figure class="aspect-3/4 bg-base-300">
-          <% if anime.cover_image_url.present? %>
-            <img src="<%= anime.cover_image_url %>" alt="<%= anime.title %>" class="w-full h-full object-cover">
-          <% else %>
-            <div class="w-full h-full flex items-center justify-center text-3xl">🎌</div>
-          <% end %>
-        </figure>
-        <div class="card-body p-2">
-          <p class="text-xs font-semibold line-clamp-2"><%= anime.title %></p>
-          <% if anime.season.present? %>
-            <p class="text-xs text-base-content/60"><%= season_label(anime.season) %></p>
-          <% end %>
-        </div>
+<% if jumps.many? %>
+  <nav aria-label="作品へ移動" class="mb-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <ul class="flex w-max gap-2">
+      <% jumps.each do |label, id| %>
+        <li><a href="#<%= id %>" class="flex min-h-11 max-w-64 items-center rounded-full bg-base-100 px-4 text-sm hover:bg-base-300"><span class="truncate"><%= label %></span></a></li>
       <% end %>
+    </ul>
+  </nav>
+<% end %>
 
-      <%# 右: 楽曲リスト %>
-      <div class="flex-1 min-w-0">
-        <% if songs.present? %>
-          <ul>
-            <% songs.each do |as| %>
-              <%= render "animes/song_row", song: as.song, badges: [ song_type_label(as.song_type) ] %>
-            <% end %>
-          </ul>
-        <% else %>
-          <div class="flex items-center h-full text-sm text-base-content/40 pt-4">楽曲情報なし</div>
-        <% end %>
-      </div>
+<% @overview.sections.each do |section| %>
+  <section id="anime-<%= section.anime.id %>" class="<%= section_class %>">
+    <h2 class="mb-1">
+      <%= link_to anime_path(section.anime), class: "flex min-h-8 items-baseline justify-between gap-3 hover:underline md:flex-col md:justify-start md:gap-0.5 md:pt-2" do %>
+        <span class="min-w-0 text-lg leading-snug font-bold wrap-anywhere md:text-xl"><%= section.anime.title %></span>
+        <span class="shrink-0 text-sm text-base-content/70"><%= season_label(section.anime.season) %></span>
+      <% end %>
+    </h2>
+    <div class="min-w-0">
+      <% if section.links.any? %>
+        <ul class="lg:grid lg:grid-cols-2 lg:gap-x-10">
+          <% section.links.each do |link| %>
+            <%= render "animes/song_row", song: link.song, song_type: link.song_type %>
+          <% end %>
+        </ul>
+      <% end %>
+      <% if section.rest_count.positive? %>
+        <%= link_to "挿入歌・サントラなど #{section.rest_count}曲を見る", anime_path(section.anime), class: "inline-flex min-h-11 items-center text-sm text-primary hover:underline" %>
+      <% end %>
     </div>
-  <% end %>
+  </section>
+<% end %>
 
-  <% if @series_songs.any? %>
-    <div class="flex gap-4 items-start">
-      <div class="shrink-0 w-28 flex items-center justify-center pt-2">
-        <p class="text-sm font-bold text-base-content/60">シリーズ共通</p>
-      </div>
-      <ul class="flex-1 min-w-0">
-        <% @series_songs.each do |ss| %>
-          <%= render "animes/song_row", song: ss.song, badges: [ song_type_label(ss.song_type) ] %>
-        <% end %>
-      </ul>
+<% if @overview.shared.any? %>
+  <section id="shared" class="<%= section_class %>">
+    <h2 class="mb-1 text-lg font-bold md:pt-2 md:text-xl">シリーズ共通の曲</h2>
+    <div class="min-w-0">
+      <%= render "animes/song_list", rows: @overview.shared.map { |link| { song: link.song, song_type: link.song_type } } %>
     </div>
-  <% end %>
-</div>
+  </section>
+<% end %>
 
-<% if @anime_songs_by_anime.any? || @series_songs.any? %>
-  <p class="mt-8 flex items-center gap-1.5 text-xs text-base-content/70"><%= render "shared/spotify_credit" %></p>
+<% if @overview.songless.any? %>
+  <section class="border-t border-base-300 py-5 text-sm text-base-content/70">
+    <h2>曲がまだ登録されていない作品</h2>
+    <ul class="flex flex-wrap gap-x-5">
+      <% @overview.songless.each do |anime| %>
+        <li class="min-w-0"><%= link_to anime.title, anime_path(anime), class: "inline-flex min-h-11 items-center wrap-anywhere hover:underline" %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<% if @overview.songs_count.positive? %>
+  <p class="mt-3 flex items-center gap-1.5 text-xs text-base-content/70"><%= render "shared/spotify_credit" %></p>
 <% end %>

@@ -4,16 +4,7 @@
              image: @anime.cover_image_url %>
 <% songs_count = @sections.sum { |section| section.rows.size } %>
 
-<% if @anime.cover_image_url.present? %>
-  <%# どんな画像でも、上に重ねた背景色で文字とのコントラストを 4.5:1 以上に保つ（真っ白・真っ黒の画像で計算） %>
-  <% content_for :backdrop do %>
-    <div class="absolute inset-x-0 top-0 h-75 overflow-hidden md:left-auto md:h-110 md:w-3/5" aria-hidden="true" data-backdrop>
-      <img src="<%= @anime.cover_image_url %>" alt="" class="h-full w-full object-cover opacity-60">
-      <div class="absolute inset-0 bg-linear-to-b from-base-200/35 via-base-200/45 to-base-200"></div>
-      <div class="absolute inset-0 hidden bg-linear-to-r from-base-200 to-transparent md:block"></div>
-    </div>
-  <% end %>
-<% end %>
+<%= render "shared/backdrop", image_url: @anime.cover_image_url %>
 
 <div class="flex flex-wrap gap-x-5">
   <% if @anime.anime_series.nil? || works_search_conditions.any? %>
