@@ -52,6 +52,17 @@ class Artist < ApplicationRecord
       .where.missing(:to_relations)
   }
 
+  def edited_by_human?
+    updated_by_user.present? && !updated_by_user.ai?
+  end
+
+  # 取り込みは誰でも個人で作るので、その後に誰も種別を確かめていなければ、個人であることに根拠は無い。
+  # 声優・メンバーの関係があれば、個人として扱われた根拠があるとみなす
+  def untouched_import?
+    person? && classified_at.nil? && !edited_by_human? &&
+      from_relations.where.not(relation_type: :credited_in).none? && to_relations.where.not(relation_type: :credited_in).none?
+  end
+
   private
 
     # 表示値は NameFormatter で整え、照合用のキーは normalized_* に持たせる。

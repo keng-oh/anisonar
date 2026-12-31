@@ -317,6 +317,97 @@ RSpec.describe Reviews::ArtistClassification do
       end
     end
 
+    describe "表記の違う同じキャラクター" do
+      def character(name, anime: self.anime) = create(:artist, name:, artist_type: :character, anime:)
+
+      def apply_member(name, force: false)
+        apply(force:, artist_type: "unit", anime_id: nil,
+              relations: [ { relation_type: "member_of", role: "member", name:, artist_type: "character", anime_id: anime.id } ])
+      end
+
+      def apply_voice_actor(name)
+        apply(artist_type: "person", anime_id: nil, relations: [ { relation_type: "voice_of", role: "character", name:, anime_id: anime.id } ])
+      end
+
+      context "関係の相手" do
+        let(:artist) { create(:artist, name: "声優B", created_by_user: ai_bot, updated_by_user: ai_bot) }
+
+        it "ユニットのメンバーを、かっこ付きで登録済みのキャラクターに結びつける" do
+          haruhi = character("涼宮ハルヒ（平野綾）")
+
+          expect(apply_member("涼宮ハルヒ").result).to eq("applied")
+          expect(artist.reload.unit_members).to eq([ haruhi ])
+          expect(Artist.where(name: "涼宮ハルヒ")).to be_empty
+        end
+
+        it "取り込みのままの個人なら、種別を直して結びつける" do
+          haruhi = create(:artist, name: "涼宮ハルヒ（平野綾）", updated_by_user: ai_bot)
+          create(:anime_song, anime:, song: create(:song, artist: haruhi))
+
+          outcome = apply_member("涼宮ハルヒ")
+
+          expect(outcome.result).to eq("applied")
+          expect(outcome.applied_changes["artists_retyped"].map { |change| change["id"] }).to eq([ haruhi.id ])
+          expect(haruhi.reload).to have_attributes(artist_type: "character", anime:)
+        end
+
+        it "役を演じる声優が違うキャラクターには結びつけない" do
+          other = character("甲（声優A）")
+
+          expect(apply_voice_actor("甲").result).to eq("applied")
+          expect(artist.reload.voiced_characters.sole).not_to eq(other)
+        end
+
+        it "候補が複数なら、何も変えずに要確認にする" do
+          character("甲（声優A）")
+          character("甲（声優C）")
+
+          [ false, true ].each do |force|
+            outcome = nil
+            expect { outcome = apply_member("甲", force:) }.not_to change { [ Artist.count, ArtistRelation.count ] }
+            expect(outcome.result).to eq("needs_review")
+            expect(outcome.reason).to include("甲（声優A）", "甲（声優C）")
+            expect(artist.reload).to have_attributes(artist_type: "person", classified_at: nil)
+          end
+        end
+
+        it "すでに結びついた相手がいれば、重複があっても要確認にしない" do
+          linked = character("甲（声優A）")
+          character("甲（声優C）")
+          artist.update!(artist_type: :unit)
+          ArtistRelation.create!(from_artist: linked, to_artist: artist, relation_type: :member_of)
+
+          expect(apply_member("甲").result).to eq("unchanged")
+          expect(artist.reload.unit_members).to eq([ linked ])
+        end
+      end
+
+      context "見直す対象自身" do
+        it "声優名の無い同じキャラクターがいれば、「この内容で適用」でも要確認にする" do
+          other = character("アクア")
+
+          [ false, true ].each do |force|
+            outcome = apply(force:)
+            expect(outcome.result).to eq("needs_review")
+            expect(outcome.reason).to include("アクア", "ID: #{other.id}")
+            expect(artist.reload).to be_person
+          end
+        end
+
+        it "声優違い（判定の声優も含む）や、別の作品のキャラクターなら止めない" do
+          character("アクア（別の声優）")
+          character("アクア", anime: create(:anime))
+          expect(apply.result).to eq("applied")
+        end
+
+        it "名前に声優名が無くても、判定の声優が違えば止めない" do
+          artist.update!(name: "アクア")
+          character("アクア（別の声優）")
+          expect(apply.result).to eq("applied")
+        end
+      end
+    end
+
     it "判定が今と同じなら unchanged で、classified_at は入る" do
       outcome = apply(artist_type: "person", anime_id: nil, relations: [])
 

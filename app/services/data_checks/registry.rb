@@ -4,6 +4,7 @@ module DataChecks
     CHECKS = [
       DuplicateSongTitles,
       DuplicateArtistNames,
+      DuplicateCharacters,
       UnsplitJointArtists,
       SpotifyNotFoundHeavyAnimes,
       CrawlFailures,

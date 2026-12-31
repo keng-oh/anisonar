@@ -36,6 +36,22 @@ RSpec.describe "Admin::ArtistRelations", type: :request do
       expect(flash[:alert]).to include("キャラクター")
     end
 
+    it "声優違いの同名キャラクターがいても、演じるキャラクターを新しく作れる" do
+      create(:artist, name: "甲（別の声優）", artist_type: :character, anime: anime)
+      expect {
+        post admin_artist_relations_path(actor), params: { slot: "characters", name: "甲", artist_type: "character", anime_id: anime.id }
+      }.to change(actor.voiced_characters, :count).by(1)
+    end
+
+    it "同じキャラクターの候補が複数あれば保存せず、候補を出す" do
+      %w[甲（声優A） 甲（声優B）].each { |name| create(:artist, name:, artist_type: :character, anime: anime) }
+      unit
+      expect {
+        post admin_artist_relations_path(unit), params: { slot: "members", name: "甲", artist_type: "character", anime_id: anime.id }
+      }.not_to change { [ Artist.count, ArtistRelation.count ] }
+      expect(flash[:alert]).to include("甲（声優A）", "甲（声優B）")
+    end
+
     it "joint には関係を追加できない" do
       joint = create(:artist, artist_type: :joint)
       expect {

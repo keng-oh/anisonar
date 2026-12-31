@@ -46,7 +46,7 @@ module Reviews
         apply_in_transaction(created)
       rescue ActiveRecord::RecordInvalid => e
         rolled_back(created, "#{e.record.class.model_name.human} #{e.record.errors.full_messages.join('、')}")
-      rescue CounterpartTypeMismatch => e
+      rescue CounterpartTypeMismatch, Artists::RelationBuilder::Undecided => e
         rolled_back(created, e.message)
       end
 
@@ -102,7 +102,7 @@ module Reviews
         errors = []
         unless @force
           errors << "確度が high でない（#{@proposal['confidence'].presence || 'なし'}）" unless @proposal["confidence"] == "high"
-          errors << "人が最後に編集したアーティスト" if edited_by_human?(@artist)
+          errors << "人が最後に編集したアーティスト" if @artist.edited_by_human?
         end
         errors << "根拠が空" if @proposal["evidence"].blank?
         errors << "連名は見直しの対象外" if @artist.joint?
@@ -112,7 +112,16 @@ module Reviews
           errors << "所属アニメが候補に無い（#{new_anime_id || 'なし'}）"
         end
         relations.each { |relation| errors.concat(relation_errors(relation)) }
+        errors.concat(duplicate_errors) if errors.empty? && new_artist_type == "character"
         errors
+      end
+
+      # 見直す対象が、登録済みのキャラクターの別の表記だった場合。曲と関係を寄せるのは人が行う
+      def duplicate_errors
+        voices = relations.select { |relation| relation["role"] == "voice_actor" }.map { |relation| relation["name"] }
+        Artists::SameCharacterFinder.new(
+          name: @artist.name, anime_id: new_anime_id, voice_names: voices + @artist.voice_actors.map(&:name), except: @artist
+        ).characters.map { |other| "同じキャラクターとみられる「#{other.name}」（ID: #{other.id}）が登録されている" }
       end
 
       def relation_errors(relation)
@@ -144,16 +153,14 @@ module Reviews
         (relation["anime_id"].presence || fallback.presence)&.to_i
       end
 
-      def edited_by_human?(artist)
-        artist.updated_by_user.present? && !artist.updated_by_user.ai?
-      end
-
       # 関係は足すだけで、既存の関係は消さない。足した関係を返す（既にあれば nil）
       def add_relation(relation, created, retyped)
         role = ROLES.fetch(relation["role"])
         type = counterpart_type(relation, role)
         counterpart = Artists::RelationBuilder.resolve(
-          name: relation["name"], artist_type: type, anime_id: counterpart_anime_id(relation), user: @user
+          name: relation["name"], artist_type: type, anime_id: counterpart_anime_id(relation), user: @user,
+          voice_names: relation["role"] == "character" ? [ @artist.name ] : [],
+          except: @artist, linked_ids: linked_ids(role), allow_untouched_people: true
         )
         created << counterpart if counterpart.previously_new_record?
 
@@ -166,25 +173,24 @@ module Reviews
         { "relation_type" => role[:relation_type], "from" => from.name, "to" => to.name }
       end
 
+      # 対象と同じ種類の関係ですでに結びついている相手
+      def linked_ids(role)
+        related = ArtistRelation.where(relation_type: role[:relation_type])
+        role[:counterpart] == :from ? related.where(to_artist: @artist).pluck(:from_artist_id) : related.where(from_artist: @artist).pluck(:to_artist_id)
+      end
+
       # 取り込みのままの個人は、判定に合わせて種別を直す。相手自身の見直しも後で行うので、調査済みにはしない。
       # 編集者も変えない（人が提案を適用したときに「人が編集した」扱いになり、その見直しが自動で適用されなくなるため）。
       # それ以外の同名で種別の違うアーティストは、別人や別の作品のキャラクターかもしれないので結びつけない
       def retype!(counterpart, type, anime_id)
         before = counterpart.artist_type
-        unless untouched_import?(counterpart)
+        unless counterpart.untouched_import?
           registered, expected = [ before, type ].map { |t| I18n.t("enums.artist_type.#{t}") }
           raise CounterpartTypeMismatch, "関係「#{counterpart.name}」は#{expected}と判定されたが、同名の#{registered}が登録されている"
         end
 
         counterpart.update!(artist_type: type, anime_id: (anime_id if type == "character"))
         { "id" => counterpart.id, "name" => counterpart.name, "artist_type" => [ before, type ] }
-      end
-
-      # 取り込みは誰でも個人で作るので、その後に誰も種別を確かめていなければ、個人であることに根拠は無い。
-      # 声優・メンバーの関係があれば、個人として扱われた根拠があるとみなす
-      def untouched_import?(artist)
-        artist.person? && artist.classified_at.nil? && !edited_by_human?(artist) &&
-          ArtistRelation.where(from_artist: artist).or(ArtistRelation.where(to_artist: artist)).where.not(relation_type: :credited_in).none?
       end
 
       # n8n に渡す判定の材料

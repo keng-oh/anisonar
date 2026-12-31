@@ -43,6 +43,8 @@ module Artists
       Result.new(errors: [], previous_spotify_artist_id: previous)
     rescue ActiveRecord::RecordInvalid => e
       failure(*e.record.errors.full_messages.map { |msg| "#{e.record.try(:name)}: #{msg}" })
+    rescue RelationBuilder::Undecided => e
+      failure(e.message)
     rescue ActiveRecord::RecordNotFound
       failure("指定したアーティストが見つかりません")
     end
@@ -55,7 +57,9 @@ module Artists
           name:        member[:name],
           artist_type: member[:artist_type],
           anime_id:    member[:anime_id],
-          user:        @user
+          user:        @user,
+          except:      @artist,
+          linked_ids:  @artist.credit_member_relations.pluck(:from_artist_id)
         )
       end
 
