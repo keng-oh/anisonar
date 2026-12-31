@@ -25,7 +25,7 @@
       </label>
 
       <%= f.select :status,
-            [ [ "未処理", "pending" ], [ "クロール中", "crawling" ], [ "完了", "done" ], [ "失敗", "failed" ], [ "全て", "all" ] ],
+            enum_options(:crawl_request_status, CrawlRequest.statuses.keys) + [ [ "全て", "all" ] ],
             { selected: @status },
             class: "select select-bordered" %>
 
@@ -88,7 +88,7 @@
                     <span class="badge badge-outline badge-sm mr-1">シリーズ</span><%= cr.anime_series.name %>
                   <% end %>
                 </td>
-                <td><span class="badge badge-sm"><%= cr.status %></span></td>
+                <td><span class="badge badge-sm"><%= enum_label(:crawl_request_status, cr.status) %></span></td>
                 <td class="text-xs max-w-md whitespace-pre-wrap break-words"><%= cr.error_message %></td>
                 <td class="text-xs"><%= cr.created_at.strftime("%Y-%m-%d %H:%M") %></td>
                 <td class="text-xs"><%= cr.finished? ? cr.updated_at.strftime("%Y-%m-%d %H:%M") : "-" %></td>

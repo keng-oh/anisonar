@@ -12,7 +12,7 @@
         </div>
         <div class="flex justify-between items-center">
           <span class="text-sm text-base-content/60">ロール</span>
-          <span class="badge badge-outline"><%= @user.role_label %></span>
+          <span class="badge badge-outline"><%= enum_label(:user_role, @user.role) %></span>
         </div>
         <div class="flex justify-between items-center">
           <span class="text-sm text-base-content/60">登録日</span>

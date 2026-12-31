@@ -15,7 +15,7 @@
   </label>
 
   <%= f.select :song_type,
-        [ [ "種別: 全て", "" ] ] + AnimeSong.song_types.keys.map { |t| [ song_type_label(t), t ] },
+        [ [ "種別: 全て", "" ] ] + enum_options(:song_type, AnimeSong.song_types.keys),
         { selected: params[:song_type] },
         class: "select select-bordered" %>
 

@@ -11,13 +11,12 @@
   </label>
 
   <%= f.select :media_type,
-        [["メディア: 全て", ""],
-         ["TV", "tv"], ["映画", "movie"], ["OVA", "ova"], ["ONA", "ona"], ["その他", "special"]],
+        [ [ "メディア: 全て", "" ] ] + enum_options(:anime_media_type, Anime.media_types.keys),
         { selected: params[:media_type] },
         class: "select select-bordered" %>
 
   <%= f.select :status,
-        [["ステータス: 全て", ""], ["放送中", "airing"], ["終了", "finished"]],
+        [ [ "ステータス: 全て", "" ] ] + enum_options(:anime_status, Anime.statuses.keys),
         { selected: params[:status] },
         class: "select select-bordered" %>
 
@@ -28,7 +27,8 @@
         { selected: params[:season_name] }, class: "select select-bordered" %>
 
   <%= f.select :crawl,
-        [ [ "クロール: 全て", "" ], [ "未依頼", "none" ], [ "処理待ち・処理中", "waiting" ], [ "完了", "done" ], [ "失敗", "failed" ] ],
+        [ [ "クロール: 全て", "" ], [ "未依頼", "none" ],
+          [ %w[pending crawling].map { |s| enum_label(:crawl_request_status, s) }.join("・"), "waiting" ] ] + enum_options(:crawl_request_status, %w[done failed]),
         { selected: params[:crawl] }, class: "select select-bordered" %>
 
   <%= f.select :songs, [ [ "楽曲: 全て", "" ], [ "楽曲あり", "with" ], [ "楽曲なし", "without" ] ],
@@ -90,11 +90,11 @@
             </div>
           </td>
           <td class="text-sm"><%= anime.anime_series&.name %></td>
-          <td><span class="badge badge-ghost badge-sm"><%= anime.media_type.upcase %></span></td>
+          <td><span class="badge badge-ghost badge-sm"><%= enum_label(:anime_media_type, anime.media_type) %></span></td>
           <td class="text-sm"><%= season_label(anime.season) %></td>
           <td>
             <span class="badge <%= anime.airing? ? 'badge-success' : 'badge-ghost' %> badge-sm">
-              <%= anime.airing? ? "放送中" : "終了" %>
+              <%= enum_label(:anime_status, anime.status) %>
             </span>
           </td>
           <td class="text-sm text-right"><%= anime.anime_songs.size %></td>
@@ -102,7 +102,7 @@
           <td class="text-sm whitespace-nowrap">
             <% if crawl_request %>
               <span class="badge badge-sm <%= { "done" => "badge-success", "failed" => "badge-error" }.fetch(crawl_request.status, "badge-info") %>"
-                    title="<%= crawl_request.error_message %>"><%= t("enums.crawl_request_status.#{crawl_request.status}") %></span>
+                    title="<%= crawl_request.error_message %>"><%= enum_label(:crawl_request_status, crawl_request.status) %></span>
             <% else %>
               <span class="text-xs text-base-content/40">未依頼</span>
             <% end %>
