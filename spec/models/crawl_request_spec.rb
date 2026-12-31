@@ -49,6 +49,12 @@ RSpec.describe CrawlRequest, type: :model do
       expect(described_class.search_target("星空")).to contain_exactly(for_anime, for_series)
     end
 
+    it "シリーズの依頼をシリーズの英語名でも探せる" do
+      for_series = create(:crawl_request, :for_series, anime_series: create(:anime_series, name: "星空シリーズ", name_en: "Starry"))
+
+      expect(described_class.search_target("starry")).to contain_exactly(for_series)
+    end
+
     it "状態の絞り込みと組み合わせられる" do
       done = create(:crawl_request, anime: create(:anime, title: "星空A"), status: :done)
       create(:crawl_request, anime: create(:anime, title: "星空B"), status: :pending)

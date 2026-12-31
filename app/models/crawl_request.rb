@@ -11,9 +11,7 @@ class CrawlRequest < ApplicationRecord
 
   # 作品名（アニメのタイトル、またはシリーズ名）に部分一致する依頼
   scope :search_target, ->(q) {
-    pattern = "%#{sanitize_sql_like(q)}%"
-    where(anime_id: Anime.where("title ILIKE :q OR title_en ILIKE :q", q: pattern).select(:id))
-      .or(where(anime_series_id: AnimeSeries.where("name ILIKE :q", q: pattern).select(:id)))
+    where(anime_id: Anime.search(q).select(:id)).or(where(anime_series_id: AnimeSeries.search(q).select(:id)))
   }
 
   # クロールが終わった依頼。依頼を更新するのは状態を変える処理だけなので、updated_at が最後にクロールした日時になる
