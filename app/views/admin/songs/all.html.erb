@@ -1,8 +1,11 @@
 <% content_for :title, "楽曲一覧 | 管理画面" %>
 
-<div class="flex items-center justify-between mb-6">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-6">
   <h1 class="text-2xl font-bold">楽曲一覧</h1>
-  <span class="badge badge-outline"><%= @pagy.count %> 件</span>
+  <div class="flex items-center gap-3">
+    <span class="badge badge-outline"><%= @pagy.count %> 件</span>
+    <%= link_to "楽曲追加", new_admin_song_path, class: "btn btn-primary btn-sm" %>
+  </div>
 </div>
 
 <%= form_with url: all_admin_songs_path, method: :get, class: "mb-4 flex flex-wrap gap-2 items-end" do |f| %>

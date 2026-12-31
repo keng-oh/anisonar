@@ -1,6 +1,8 @@
 module Admin
   class DashboardController < BaseController
     def index
+      @findings_count = DataCheckRun.finished.order(started_at: :desc).first&.results&.sum(:findings_count).to_i
+      @crawl_failed_count = CrawlRequest.failed.count
       @songs_this_week = Song.where(created_at: 1.week.ago..).count
       @songs_count = Song.count
       @songs_this_month = Song.where(created_at: Time.current.beginning_of_month..).count

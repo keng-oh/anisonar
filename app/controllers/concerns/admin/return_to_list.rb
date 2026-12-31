@@ -10,12 +10,12 @@ module Admin
 
     private
 
-      def return_to_list_path(default_path)
+      def return_to_list_path(default_path, *other_paths)
         raw = params[:return_to].to_s
         return default_path if raw.blank?
 
         uri = URI.parse(raw)
-        return default_path if uri.host || uri.scheme || uri.path != default_path
+        return default_path if uri.host || uri.scheme || [ default_path, *other_paths ].exclude?(uri.path)
 
         uri.query.present? ? "#{uri.path}?#{uri.query}" : uri.path
       rescue URI::InvalidURIError
