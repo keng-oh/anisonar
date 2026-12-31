@@ -52,11 +52,8 @@ module Admin
 
     def bulk_cover_image_resolve
       limit = (params[:limit].presence || 20).to_i.clamp(1, 100)
-      animes = Anime.where(cover_image_url: [ nil, "" ])
-                    .order(watchers_count: :desc)
-                    .limit(limit)
-      animes.each_with_index { |anime, i| CoverImageResolveJob.set(wait: i * 2.seconds).perform_later(anime.id) }
-      redirect_to cover_images_admin_integrations_path, notice: "#{animes.size} 件の画像取得を開始しました"
+      count = CoverImages::BulkEnqueuer.call(limit: limit)
+      redirect_to cover_images_admin_integrations_path, notice: "#{count} 件の画像取得を開始しました"
     end
 
     private

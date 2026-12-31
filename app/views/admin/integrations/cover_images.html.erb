@@ -19,7 +19,10 @@
 
   <div class="card bg-base-100 shadow-sm">
     <div class="card-body">
-      <h2 class="font-semibold mb-2">未解決のアニメ（<%= @unresolved_animes.size %>件）</h2>
+      <h2 class="font-semibold mb-2">未解決のアニメ（<%= number_with_delimiter(@unresolved_count) %>件）</h2>
+      <% if @unresolved_count > @unresolved_animes.size %>
+        <p class="text-sm text-base-content/60">視聴者数の多い<%= @unresolved_animes.size %>件を表示しています。</p>
+      <% end %>
       <p class="text-sm text-base-content/60 mb-2">
         海外製アニメなどAniListに存在しない作品は自動取得できないため、編集画面から手動でURLを入力してください。
       </p>
@@ -30,6 +33,7 @@
               <tr>
                 <th>アニメ</th>
                 <th>視聴者数</th>
+                <th>最後に試した日</th>
                 <th></th>
               </tr>
             </thead>
@@ -38,6 +42,7 @@
                 <tr>
                   <td><%= anime.title %></td>
                   <td><%= number_with_delimiter(anime.watchers_count) %></td>
+                  <td class="text-xs"><%= anime.cover_image_attempted_at&.strftime("%Y-%m-%d") || "未実施" %></td>
                   <td><%= link_to "編集", edit_admin_anime_path(anime), class: "link link-primary text-xs" %></td>
                 </tr>
               <% end %>
