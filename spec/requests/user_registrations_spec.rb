@@ -53,5 +53,11 @@ RSpec.describe "会員登録の閉鎖", type: :request do
       expect(response).to have_http_status(:redirect)
       expect(user.reload.valid_password?("newpassword456")).to be true
     end
+
+    it "アカウントを削除できる" do
+      expect { delete "/users" }.to change(User, :count).by(-1)
+      expect(response).to have_http_status(:redirect)
+      expect(User.exists?(user.id)).to be false
+    end
   end
 end
