@@ -145,6 +145,7 @@ RSpec.describe "管理画面のメニューとダッシュボード", type: :req
       expect_usable_on_narrow_screen
 
       open_reattach_tab
+      expect(page_main.text).to include("要確認の歌")
       expect_usable_on_narrow_screen
     end
   end

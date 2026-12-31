@@ -124,11 +124,30 @@ RSpec.describe "管理画面の見直し（曲の付け替え）", type: :reques
       expect(SeriesSong.find_by(id: series_review[:link].id)).to have_attributes(song_id: series_review[:song].id, song_type: "op")
     end
 
-    it "押した後は見直しの画面に戻る" do
+    it "押した後は、残りの付け替えの要確認が並ぶ一覧に戻る" do
       open_reattach_tab
       submit(keep_form(series_review[:song]))
+      expect(response).to have_http_status(:redirect)
+      follow_redirect!
 
-      expect(URI.parse(response.location).path).to eq(admin_review_tasks_path)
+      # 戻り先の URL は決めない。移った先で続けて処理できることを確かめる（通知には曲名が出てもよい）
+      expect_listed(anime_review)
+      expect(fix_link(series_review[:song])).to be_nil
+    end
+
+    it "同じ曲の要確認が 2 件（シリーズ直付けと 1 作品）あっても、一度押せば一覧から消える" do
+      song = series_review[:song]
+      create(:anime_song, anime: first_anime, song:)
+      create(:attribution_decision, attribution_request: series_review[:decision].attribution_request, song:,
+                                    from_anime: first_anime, result: :needs_review, decided_at: Time.current)
+
+      press_keep(song)
+      open_reattach_tab
+
+      expect_not_listed(series_review)
+      expect_listed(anime_review)
+      get admin_root_path
+      expect(menu_review_counts).to eq([ "1" ])
     end
 
     it "シリーズに直接紐づいた曲は、点検の候補に戻らない" do
