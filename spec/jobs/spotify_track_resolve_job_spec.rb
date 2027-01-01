@@ -2,6 +2,7 @@ require 'rails_helper'
 
 RSpec.describe SpotifyTrackResolveJob do
   include ActiveSupport::Testing::TimeHelpers
+  include ActiveJob::TestHelper
 
   let(:client) { instance_double(Spotify::Client, search_track: []) }
   let(:artist) { create(:artist, name: "藍井エイル", spotify_artist_id: "eir") }
@@ -63,5 +64,61 @@ RSpec.describe SpotifyTrackResolveJob do
 
     expect(joint.reload).to be_joint
     expect(joint_song.reload.spotify_link.platform_track_id).to eq "t9"
+  end
+
+  describe "トランザクションの中で積んだとき" do
+    it "コミットの後に積まれる" do
+      song_id = song.id
+
+      ActiveRecord::Base.transaction do
+        described_class.perform_later(song_id)
+        expect(enqueued_jobs).to be_empty
+      end
+
+      expect(described_class).to have_been_enqueued.with(song_id).once
+    end
+
+    it "巻き戻すと積まれない" do
+      song_id = song.id
+
+      ActiveRecord::Base.transaction do
+        described_class.perform_later(song_id)
+        raise ActiveRecord::Rollback
+      end
+
+      expect(enqueued_jobs).to be_empty
+    end
+  end
+
+  describe "Spotify のリンクがある曲" do
+    let(:album) { Album.create!(spotify_album_id: "al1", name: "サウンドトラック") }
+    let(:other_track) { track.merge("id" => "t2", "album" => { "id" => "al2", "name" => "シングル", "images" => [] }) }
+
+    before { allow(client).to receive(:search_track).and_return([ other_track ]) }
+
+    it "照合せず、リンクとアルバムを変えない" do
+      song.update!(album:)
+      link = create(:platform_link, song:, platform_track_id: "t1")
+
+      expect { described_class.perform_now(song.id) }.not_to change(Album, :count)
+
+      expect(client).not_to have_received(:search_track)
+      expect(song.platform_links.reload).to contain_exactly(link)
+      expect(link.reload.platform_track_id).to eq("t1")
+      expect(song.reload.album).to eq(album)
+      expect(song.platform_link_attempts).to be_empty
+    end
+
+    it "連名の形の名前でも分解しない" do
+      create(:user, email: User::AI_USER_EMAIL, role: :ai)
+      joint = create(:artist, name: "鈴木このみ feat. Ashnikko")
+      linked = Song.create!(title: "Bursty Greedy Spider", artist: joint)
+      create(:platform_link, song: linked)
+
+      expect { described_class.perform_now(linked.id) }.not_to change(Artist, :count)
+
+      expect(client).not_to have_received(:search_track)
+      expect(joint.reload).not_to be_joint
+    end
   end
 end

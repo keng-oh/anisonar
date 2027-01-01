@@ -41,7 +41,7 @@ module Artists
     end
 
     def same_work_anime_ids
-      @same_work_anime_ids ||= @anime&.anime_series_id ? Anime.where(anime_series_id: @anime.anime_series_id).ids : [ @anime&.id ].compact
+      @same_work_anime_ids ||= @anime ? @anime.same_series_anime_ids : []
     end
 
     def characters
@@ -50,9 +50,9 @@ module Artists
 
     # 取り込みのままの個人のうち、同じ作品の曲を（連名だけの場合も含めて）歌っているもの
     def untouched_people
-      singer_ids = Song.where(id: AnimeSong.where(anime_id: same_work_anime_ids).select(:song_id))
-      singer_ids = singer_ids.or(Song.where(id: SeriesSong.where(anime_series_id: @anime.anime_series_id).select(:song_id))) if @anime&.anime_series_id
-      singer_ids = singer_ids.select(:artist_id)
+      return [] unless @anime
+
+      singer_ids = Song.in_same_series_as(@anime).select(:artist_id)
 
       people = Artist.person.where(id: singer_ids)
                      .or(Artist.person.where(id: ArtistRelation.credited_in.where(to_artist_id: singer_ids).select(:from_artist_id)))

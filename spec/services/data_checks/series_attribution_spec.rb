@@ -108,6 +108,52 @@ RSpec.describe DataChecks::SeriesAttribution do
     end
   end
 
+  describe "管理者が登録した曲" do
+    let!(:first) { create_anime(season: "2024-spring", title: "1期", series_order: 1) }
+    let!(:second) { create_anime(season: "2025-autumn", title: "2期", series_order: 2) }
+    let(:admin) { create(:user, :admin) }
+    let(:bot) { create(:user, email: User::AI_USER_EMAIL, role: :ai) }
+
+    def admin_song = create(:song, created_by_user: admin, updated_by_user: nil)
+    def ai_song = create(:song, created_by_user: bot)
+
+    it "シリーズに直接紐づいていても候補に入らず、AI が登録した曲は入る" do
+      create(:series_song, anime_series: series, song: admin_song)
+      link = create(:series_song, anime_series: series, song: ai_song)
+
+      expect(findings.map(&:record)).to eq([ link ])
+    end
+
+    it "1 作品に偏っていても候補に入らず、AI が登録した曲は入る" do
+      create(:anime_song, anime: first, song: admin_song)
+      link = create(:anime_song, anime: first, song: ai_song)
+
+      expect(findings.map(&:record)).to eq([ link ])
+    end
+
+    it "過去に要確認になっていても候補に入らない" do
+      review = create(:anime_song, anime: first, song: admin_song)
+      create(:anime_song, anime: second, song: ai_song)
+      request = create(:attribution_request, anime_series: series, status: :done)
+      create(:attribution_decision, attribution_request: request, song: review.song, from_anime: first, result: :needs_review)
+
+      expect(findings.map(&:record)).not_to include(review)
+    end
+
+    it "付け替えの依頼にも要確認にも入らない" do
+      bot
+      create(:series_song, anime_series: series, song: admin_song)
+      create(:anime_song, anime: first, song: create(:song, created_by_user: admin, updated_by_user: admin))
+      run = create(:data_check_run)
+      result = run.results.create!(check_key: described_class::KEY, findings_count: 0)
+      findings.each { |finding| result.findings.create!(record: finding.record, label: finding.label) }
+
+      expect(Attributions::EnqueueService.call(run)).to eq(0)
+      expect(AttributionRequest.count).to eq(0)
+      expect(AttributionDecision.count).to eq(0)
+    end
+  end
+
   it "作品が 1 つだけのシリーズは候補に入らない" do
     anime = create_anime(season: "2024-spring")
     create(:series_song, anime_series: series)

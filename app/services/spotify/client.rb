@@ -54,13 +54,25 @@ module Spotify
       get("#{API_URL}/artists/#{id}")
     end
 
+    # @return [Hash] アルバム情報。"tracks" に入っているのは最初の 1 ページだけで、続きは album_tracks で取る
+    def get_album(id)
+      get("#{API_URL}/albums/#{id}", market: "JP")
+    end
+
+    ALBUM_TRACKS_LIMIT = 50 # Get Album Tracks の limit の上限
+
+    # @return [Hash] アルバムのトラックの 1 ページ（"items" と、続きがあれば "next"）
+    def album_tracks(id, offset:)
+      get("#{API_URL}/albums/#{id}/tracks", market: "JP", limit: ALBUM_TRACKS_LIMIT, offset: offset)
+    end
+
     private
 
-      def get(url)
+      def get(url, params = {})
         raise Error, "SPOTIFY_CLIENT_ID/SECRET is not set" if @client_id.blank? || @client_secret.blank?
 
         ensure_not_rate_limited!
-        res = @conn.get(url) do |req|
+        res = @conn.get(url, params) do |req|
           req.headers["Authorization"] = "Bearer #{access_token}"
         end
 

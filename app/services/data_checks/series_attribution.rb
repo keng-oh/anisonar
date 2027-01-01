@@ -29,6 +29,8 @@ module DataChecks
       @settled = AttributionDecision.where(result: %w[moved kept]).pluck(:anime_series_id, :song_id).to_set
       @needs_review = AttributionDecision.where(result: "needs_review").pluck(:anime_series_id, :song_id, :from_anime_id).to_set
 
+      @registered_by_admin = Song.registered_by_admin.ids.to_set
+
       crawled_at.keys.sort.flat_map do |series_id|
         series = series_by_id[series_id]
         animes = animes_by_series.fetch(series_id, [])
@@ -45,26 +47,30 @@ module DataChecks
         return [] if counted.size < 2
 
         siblings = siblings_text(animes)
-        findings = series.series_songs.sort_by(&:id).reject { |link| settled?(series, link) }.map do |link|
+        findings = series.series_songs.sort_by(&:id).reject { |link| skip?(series, link) }.map do |link|
           build(link, REASON_SERIES, "シリーズ「#{series.name}」", siblings)
         end
 
         with_songs = counted.select { |anime| anime.anime_songs.any? }
         if with_songs.size == 1
           anime = with_songs.first
-          findings += anime.anime_songs.sort_by(&:id).reject { |link| settled?(series, link) }
+          findings += anime.anime_songs.sort_by(&:id).reject { |link| skip?(series, link) }
                            .map { |link| build(link, REASON_SKEWED, anime.title, siblings) }
         else
           # 1 曲でも付け替わると偏りが無くなり、同じ作品に残った要確認の曲が一覧から消えてしまうので、ここで拾う
           findings += animes.sort_by(&:series_sort_key).flat_map do |anime|
-            anime.anime_songs.sort_by(&:id).select { |link| @needs_review.include?([ series.id, link.song_id, anime.id ]) }
+            anime.anime_songs.sort_by(&:id).select { |link| needs_review?(series, anime, link) }
                  .map { |link| build(link, REASON_NEEDS_REVIEW, anime.title, siblings) }
           end
         end
         findings
       end
 
-      def settled?(series, link) = @settled.include?([ series.id, link.song_id ])
+      def skip?(series, link) = @registered_by_admin.include?(link.song_id) || @settled.include?([ series.id, link.song_id ])
+
+      def needs_review?(series, anime, link)
+        @needs_review.include?([ series.id, link.song_id, anime.id ]) && @registered_by_admin.exclude?(link.song_id)
+      end
 
       def build(link, reason, target, siblings)
         song = link.song
