@@ -25,6 +25,7 @@
     <%= render partial: "animes/song_section", collection: @sections, as: :section %>
   </div>
   <p class="flex items-center gap-1.5 text-xs text-base-content/70"><%= render "shared/spotify_credit" %></p>
+  <%= render "animes/song_player" %>
 <% else %>
   <p class="py-12 text-center text-base-content/70">楽曲情報はまだ登録されていません</p>
 <% end %>

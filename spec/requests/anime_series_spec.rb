@@ -34,6 +34,16 @@ RSpec.describe "シリーズのページ", type: :request do
     expect(section(record).css("a").last["href"]).to eq(anime_path(record))
   end
 
+  it "作品の曲もシリーズ共通の曲も、下のプレーヤーで流せる" do
+    [ create(:anime_song, anime: anime("1期")), create(:series_song, anime_series: series) ].zip(%w[abc def]) do |link, id|
+      create(:platform_link, song: link.song, platform_track_id: id)
+    end
+    get anime_series_path(series)
+
+    expect(doc.css("[data-play-track]").map { |a| a["data-play-track"] }).to eq(%w[abc def])
+    expect(doc.css("[x-data=songPlayer]").size).to eq(1)
+  end
+
   it "OP・ED が無く、ほかの曲だけがある作品からも、曲へたどれる" do
     record = anime("劇場版")
     create(:anime_song, anime: record, song_type: :image)

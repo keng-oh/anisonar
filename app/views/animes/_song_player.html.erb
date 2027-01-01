@@ -1,0 +1,18 @@
+<%# ページの下に固定するプレーヤー。曲の行の再生ボタンを押すと開く（song_player.js）。開くまで Spotify には何も読みに行かない。
+    Turbo が戻る操作のために残す画面には、動かないプレーヤーを残さない %>
+<div x-data="songPlayer" @click.window="onClick($event)" @turbo:before-cache.document="reset()">
+  <div x-ref="bar" x-show="open" style="display: none" role="region" aria-label="プレーヤー"
+           class="fixed inset-x-0 bottom-0 z-40 border-t border-base-300 bg-base-100">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 px-4 pb-2 sm:flex-nowrap sm:py-2">
+      <div x-ref="playerSlot" class="order-last h-20 w-full overflow-hidden rounded-xl bg-base-300/40 sm:order-none"></div>
+      <a :href="spotifyUrl" target="_blank" rel="noopener"
+         class="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm text-base-content/70 hover:text-base-content">
+        <%= render "home/spotify_icon", css_class: "h-4 w-4" %>
+        Spotify で開く
+      </a>
+      <button type="button" @click="close()" class="btn btn-circle btn-ghost h-11 w-11 shrink-0" aria-label="プレーヤーを閉じる">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
