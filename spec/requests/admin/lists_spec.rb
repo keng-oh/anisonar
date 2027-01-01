@@ -254,6 +254,8 @@ RSpec.describe "管理画面の一覧", type: :request do
       def count_queries
         count = 0
         callback = ->(*, payload) { count += 1 unless payload[:cached] || %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+        # テスト全体が 1 つの executor で動き、クエリキャッシュがリクエストをまたいで残るため、数える前に空にする
+        ActiveRecord::Base.connection_pool.clear_query_cache
         ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
         count
       end
