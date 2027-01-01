@@ -20,8 +20,9 @@ class CrawlSongsImportJob < ApplicationJob
       anime_series: crawl_request.anime_series,
       user: User.ai_bot
     )
+    songs_data = CrawlRequests::CorrectedLinkFilter.call(songs_data: resolved.songs_data, anime_series: crawl_request.anime_series)
     # 曲の Spotify への紐づけはここでは行わず、SpotifyTrackBulkResolveJob が定期的に行う
-    result = Songs::BulkSaveService.call(songs_data: resolved.songs_data, user: User.ai_bot)
+    result = Songs::BulkSaveService.call(songs_data:, user: User.ai_bot)
 
     error_messages = result.failed.map { |f| f[:messages].join(", ") } +
       resolved.failed.map { |f| f[:message] } +

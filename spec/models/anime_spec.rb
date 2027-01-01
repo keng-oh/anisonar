@@ -8,6 +8,15 @@ RSpec.describe Anime, type: :model do
     end
   end
 
+  describe ".season_start_date" do
+    it "季節の最初の日を返す。年だけならその年の最後の季節、未設定なら nil" do
+      expect(described_class.season_start_date("2026-winter")).to eq Date.new(2026, 1, 1)
+      expect(described_class.season_start_date("2026-summer")).to eq Date.new(2026, 7, 1)
+      expect(described_class.season_start_date("2026-")).to eq Date.new(2026, 10, 1)
+      expect(described_class.season_start_date(nil)).to be_nil
+    end
+  end
+
   describe ".season_started?" do
     let(:today) { Date.new(2026, 5, 1) } # 2026-spring
 
